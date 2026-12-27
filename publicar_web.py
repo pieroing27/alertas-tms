@@ -1,4 +1,5 @@
-import json, sys, re, shutil, subprocess, datetime as dt
+import json, sys, re, os, shutil, subprocess, datetime as dt
+AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, "/home/claude")
 import alertas_uva as A
 HORAS_HISTORIAL = 48
@@ -8,11 +9,15 @@ ots = json.load(open("ots_web.json"))["rows"]
 hora = aw["meta"][0]["value"][:16]
 hist = []
 try:
- shutil.rmtree("gh_prev", ignore_errors=True)
- subprocess.run(["git", "clone", "-q", "--depth", "1", "https://github.com/pieroing27/alertas-tms.git", "gh_prev"],
-    check=True, capture_output=True, timeout=120)
- import cifrar
- prev = cifrar.descifrar("gh_prev/index.enc").decode("utf-8")
+ import cifrar, urllib.request
+ try:
+  txt = urllib.request.urlopen("https://raw.githubusercontent.com/pieroing27/alertas-tms/main/index.enc", timeout=60).read().decode()
+ except Exception:
+  shutil.rmtree("gh_prev", ignore_errors=True)
+  subprocess.run(["git", "clone", "-q", "--depth", "1", "https://github.com/pieroing27/alertas-tms.git", "gh_prev"],
+     check=True, capture_output=True, timeout=120)
+  txt = open("gh_prev/index.enc").read()
+ prev = cifrar.descifrar_texto(txt).decode("utf-8")
  m = re.search(r'<script type="application/json" id="datos">(.*?)</script>', prev, re.S)
  d0 = json.loads(m.group(1).replace("<\\/", "</"))
  if d0.get("corridas"):
@@ -151,7 +156,7 @@ all();
 </body>
 </html>
 """
-html = HTML.replace("/*__CSS__*/", open("/home/claude/estilo.css", encoding="utf-8").read()).replace("/*__COMUN__*/", open("/home/claude/comun.js", encoding="utf-8").read()).replace("__DATOS__", datos)
+html = HTML.replace("/*__CSS__*/", open(os.path.join(AQUI, "estilo.css"), encoding="utf-8").read()).replace("/*__COMUN__*/", open(os.path.join(AQUI, "comun.js"), encoding="utf-8").read()).replace("__DATOS__", datos)
 prohibidos = [A.API_KEY, A.TG_TOKEN, A.TG_TOKEN.split(":")[-1], A.BASE, "tmscontrolvg", "api.telegram.org", "x-api-key"]
 encontrados = [p for p in prohibidos if p and p.lower() in html.lower()]
 if encontrados:

@@ -57,15 +57,19 @@ font();
 T.setVista=v=>{v=v==="resumen"?"resumen":"detalle";document.documentElement.dataset.vista=v;ls("tms_vista",v);$("v-r").setAttribute("aria-pressed",v==="resumen");$("v-d").setAttribute("aria-pressed",v==="detalle")};
 $("v-r").onclick=()=>T.setVista("resumen");$("v-d").onclick=()=>T.setVista("detalle");
 T.setVista(ls("tms_vista")==="resumen"?"resumen":"detalle");
-const LIM=5,HORA=3600000;
-const usos=()=>{let a=[];try{a=JSON.parse(ls("tms_rf")||"[]")}catch(e){}return a.filter(t=>Date.now()-t<HORA)};
-function rfLabel(){const n=usos().length;$("rf").textContent=`Recargar datos (${LIM-n}/${LIM})`;}
-rfLabel();
-$("rf").onclick=()=>{
- const u=usos();
- if(u.length>=LIM){const min=Math.ceil((HORA-(Date.now()-u[0]))/60000);$("rfm").textContent=`Límite de ${LIM} por hora. Disponible en ${min} min.`;return}
- u.push(Date.now());ls("tms_rf",JSON.stringify(u));
- location.href=location.pathname+"?r="+Date.now();
+const pagina=location.pathname.replace(/\/$/,"")==="/graficos"?"graficos":"index";
+$("rf").textContent="Actualizar ahora";
+$("rf").title="Consulta el API del TMS en este momento (puede tardar hasta 1 minuto). Máximo 5 por hora.";
+$("rf").onclick=async()=>{
+ const b=$("rf"),m=$("rfm");b.disabled=true;m.textContent="Consultando el API del TMS… puede tardar hasta 1 minuto.";
+ try{
+  const r=await fetch("/api/refresh?p="+pagina,{credentials:"same-origin",cache:"no-store"});
+  if(r.status===401){location.reload();return}
+  if(!r.ok){m.textContent=await r.text();b.disabled=false;return}
+  const q=r.headers.get("X-Refresh-Quedan"),l=r.headers.get("X-Refresh-Limite"),html=await r.text();
+  try{sessionStorage.setItem("tms_live",JSON.stringify({t:Date.now(),q,l}))}catch(e){}
+  document.open();document.write(html);document.close();
+ }catch(e){m.textContent="No se pudo actualizar. Revisa tu conexión e intenta de nuevo.";b.disabled=false}
 };
-if(/[?&]r=/.test(location.search)){const d=new Date(Date.now()-18e6),hh=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0");$("rfm").textContent=`Recargado a las ${hh}. Los datos se renuevan cada hora (~:45).`;try{history.replaceState(null,"",location.pathname)}catch(e){}}
+try{const v=JSON.parse(sessionStorage.getItem("tms_live")||"null");if(v&&Date.now()-v.t<30000){const d=new Date(Date.now()-18e6),hh=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0");const m=$("rfm");m.textContent=`Actualizado en vivo a las ${hh}. Quedan ${v.q} de ${v.l} esta hora.`;sessionStorage.removeItem("tms_live")}}catch(e){}
 })();

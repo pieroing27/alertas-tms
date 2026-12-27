@@ -1,4 +1,5 @@
-import sys, json, datetime as dt
+import sys, os, json, datetime as dt
+AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, "/home/claude")
 import alertas_uva as A
 hoy = A.AHORA.date()
@@ -55,9 +56,9 @@ for o in ots:
  })
 gen = A.AHORA.strftime("%Y-%m-%d %H:%M")
 datos = json.dumps({"generado": gen, "rows": rows}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-html = open("/home/claude/plantilla.html", encoding="utf-8").read().replace("/*__CSS__*/", open("/home/claude/estilo.css", encoding="utf-8").read()).replace("/*__COMUN__*/", open("/home/claude/comun.js", encoding="utf-8").read()).replace("__DATOS__", datos)
+html = open(os.path.join(AQUI, "plantilla.html"), encoding="utf-8").read().replace("/*__CSS__*/", open(os.path.join(AQUI, "estilo.css"), encoding="utf-8").read()).replace("/*__COMUN__*/", open(os.path.join(AQUI, "comun.js"), encoding="utf-8").read()).replace("__DATOS__", datos)
 for p in [A.API_KEY, A.TG_TOKEN, A.TG_TOKEN.split(":")[-1], "tmscontrolvg", "api.telegram.org", "x-api-key"]:
  if p.lower() in html.lower():
   sys.exit("BLOQUEADO: la pagina contiene datos sensibles")
-open("/home/claude/graficos.html", "w", encoding="utf-8").write(html)
+open("graficos.html", "w", encoding="utf-8").write(html)
 print(f"graficos.html: {len(rows)} OTs, generado {gen}")

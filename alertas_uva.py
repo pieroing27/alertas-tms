@@ -1,6 +1,11 @@
-import json, subprocess, sys, time, datetime as dt, collections
+import json, subprocess, sys, time, os, shutil, datetime as dt, collections
 sys.path.insert(0, "/home/claude")
-from secretos import API_KEY, TG_TOKEN, TG_CHAT
+try:
+ from secretos import API_KEY, TG_TOKEN, TG_CHAT
+except ImportError:
+ API_KEY = os.environ["TMS_API_KEY"]
+ TG_TOKEN = "sin-token:sin-token"
+ TG_CHAT = "0"
 BASE = "https://vanguard.tmscontrolvg.com/api"
 HORAS_TRANSITO = 7
 HORAS_CONTENEDOR = 0
@@ -12,18 +17,27 @@ HORAS_AVISO_SALIDA_FALSA = 2
 PUERTOS = ("DPW", "DP WORLD", "APM", "PUERTO", "PARACAS", "CHANCAY", "PDP")
 AHORA = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) - dt.timedelta(hours=5)
 def curl_json(url, headers=None, tries=3):
- cmd = ["curl", "-sS", "-m", "180"]
- for k, v in (headers or {}).items():
-  cmd += ["-H", f"{k}: {v}"]
- cmd.append(url)
  last = ""
  for i in range(tries):
-  r = subprocess.run(cmd, capture_output=True, text=True)
   try:
-   return json.loads(r.stdout)
-  except Exception:
-   last = (r.stdout or r.stderr)[:300]
-   time.sleep(5)
+   if shutil.which("curl"):
+    cmd = ["curl", "-sS", "-m", "180"]
+    for k, v in (headers or {}).items():
+     cmd += ["-H", f"{k}: {v}"]
+    cmd.append(url)
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    try:
+     return json.loads(r.stdout)
+    except Exception:
+     last = (r.stdout or r.stderr)[:300]
+   else:
+    import urllib.request
+    req = urllib.request.Request(url, headers=headers or {})
+    with urllib.request.urlopen(req, timeout=180) as r:
+     return json.loads(r.read().decode("utf-8"))
+  except Exception as e:
+   last = str(e)[:300]
+  time.sleep(5)
  raise RuntimeError(f"Fallo consultando {url}: {last}")
 def tg_send(*a, **k):
  return
