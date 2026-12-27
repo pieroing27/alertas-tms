@@ -67,4 +67,5 @@ $("rf").onclick=()=>{
  u.push(Date.now());ls("tms_rf",JSON.stringify(u));
  location.href=location.pathname+"?r="+Date.now();
 };
+if(/[?&]r=/.test(location.search)){const d=new Date(Date.now()-18e6),hh=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0");$("rfm").textContent=`Recargado a las ${hh}. Los datos se renuevan cada hora (~:45).`;try{history.replaceState(null,"",location.pathname)}catch(e){}}
 })();
