@@ -30,6 +30,19 @@
 <p class="lead" id="lead">—</p>
 <div class="fresh"><span class="dot ok"></span><span>Datos del TMS al <b id="gen">—</b> (hora Perú)</span></div>
 </section>
+<section class="card sec" id="s-hoy"><h2>Pedidos de hoy</h2>
+<p class="note" style="margin:0" id="n-hoy"></p>
+<div class="kpis" id="kh"></div>
+<div class="tabs" id="t-hdim" role="group" aria-label="Agrupar los pedidos de hoy por"></div>
+<div class="tabs" id="t-hmet" role="group" aria-label="Medida de hoy"><button type="button" class="btn" data-m="n">Contenedores de hoy</button><button type="button" class="btn" data-m="cum">Cumplimiento de hoy (%)</button></div>
+<div id="b-hdim"></div></section>
+<section class="card sec"><h2>OTs del día por conductor: cumplimiento y probabilidad de cumplir la cita</h2>
+<p class="note" style="margin:0">La probabilidad combina el cumplimiento histórico del conductor con el ETA del GPS. Si la unidad ya llegó, es 100 % o 0 %. Si no hay ETA, se usa solo el historial del conductor. Es una estimación, no una garantía.</p>
+<div id="t-hoy"></div></section>
+<section class="card sec"><h2>Pedidos por despachar: llegada estimada a destino</h2>
+<p class="note" style="margin:0">Llegada estimada = ETA a planta (o la cita si no hay ETA) más los días de tránsito del puerto de destino. Los días de tránsito son <b>referenciales</b>; hay que confirmarlos con la naviera porque el API no los entrega.</p>
+<div id="t-dest"></div></section>
+<section><p class="eye">Indicadores generales</p><h2 style="margin:0">Todo el historial desde octubre hasta hoy</h2></section>
 <section class="card sec">
 <h2>Filtros</h2>
 <div class="filt ctl" role="group" aria-label="Filtros">
@@ -53,15 +66,9 @@
 <p class="note" style="margin:0" id="n-alm"></p><div id="b-alm"></div></div>
 </section>
 
-<section class="card sec"><h2>OTs del día por conductor: cumplimiento y probabilidad de cumplir la cita</h2>
-<p class="note" style="margin:0">La probabilidad combina el cumplimiento histórico del conductor con el ETA del GPS. Si la unidad ya llegó, es 100 % o 0 %. Si no hay ETA, se usa solo el historial del conductor. Es una estimación, no una garantía.</p>
-<div id="t-hoy"></div></section>
 
 <section class="card sec"><h2>Cumplimiento de cita por tracto y conductor</h2><p class="note" style="margin:0">Pares con al menos 2 OTs en el periodo.</p><div id="t-par"></div></section>
 
-<section class="card sec"><h2>Pedidos por despachar: llegada estimada a destino</h2>
-<p class="note" style="margin:0">Llegada estimada = ETA a planta (o la cita si no hay ETA) más los días de tránsito del puerto de destino. Los días de tránsito son <b>referenciales</b>; hay que confirmarlos con la naviera porque el API no los entrega.</p>
-<div id="t-dest"></div></section>
 </main>
 <script type="application/json" id="datos">__DATOS__</script>
 <script>/*__COMUN__*/</script>
@@ -124,7 +131,27 @@ function dest(){
  const rows=D.hoy.filter(r=>!r.po).map(r=>{const b=r.eta||r.c,d=D.transito[r.ds];return{r,b,d,arr:d!=null?new Date(ms(b)+d*DAY):null}}).sort((a,b)=>(a.arr||1e15)-(b.arr||1e15));
  $("t-dest").innerHTML=T.table(["Pedido","Operador","Cita","ETA a planta","Destino","Días de tránsito","Llegada estimada a destino"],rows.map(o=>[o.r.p,o.r.op,f(o.r.c),f(o.r.eta),o.r.ds,o.d!=null?o.d+" (ref.)":"sin dato",o.arr?o.arr.toISOString().slice(8,10)+"/"+o.arr.toISOString().slice(5,7)+"/"+o.arr.toISOString().slice(0,4):"s/d"]),"No hay pedidos por despachar.");
 }
-function render(){const rows=base();kpis(rows);dim(rows);drv(rows);alm(rows);par(rows);hoy();dest();
+
+const TODAY=D.generado.slice(0,10);
+const hcfg={dim:"nv",met:"n"};
+function hoyDim(){
+ const rows=D.hist.filter(r=>r.c.slice(0,10)===TODAY);
+ const st=r=>{if(r.l)return ms(r.l)<=ms(r.c)+cfg.tol*6e4?"ok":"tarde";return ms(r.c)+cfg.tol*6e4<NOW?"venc":"pend"};
+ const c={ok:0,tarde:0,venc:0,pend:0};rows.forEach(r=>c[st(r)]++);
+ const ev=c.ok+c.tarde+c.venc;
+ const K=(l,v,s2,cl)=>`<div class="card kpi${cl?" "+cl:""}"><p>${l}</p><b>${v}</b>${s2?`<small>${s2}</small>`:""}</div>`;
+ $("kh").innerHTML=K("Contenedores de hoy",rows.length,"OTs con cita hoy")+K("Llegaron a tiempo",c.ok,"","s-ok")+K("Llegaron tarde",c.tarde,"",c.tarde?"s-warn":"")+K("Cita vencida sin llegada",c.venc,"",c.venc?"s-bad":"")+K("Pendientes (cita por venir)",c.pend,"")+K("Cumplimiento de hoy",ev?pct(c.ok,ev)+" %":"s/d",ev+" OTs ya evaluadas");
+ $("n-hoy").textContent=`Cita del ${TODAY.slice(8,10)}/${TODAY.slice(5,7)}/${TODAY.slice(0,4)}. Solo OTs con cita hoy; el general está más abajo.`;
+ const m=new Map();for(const r of rows){const k=r[hcfg.dim];if(!k)continue;let e=m.get(k);if(!e){e={k,n:0,ok:0,t:0,v:0,p:0};m.set(k,e)}e.n++;const x=st(r);if(x==="ok")e.ok++;else if(x==="tarde")e.t++;else if(x==="venc")e.v++;else e.p++}
+ let it=[...m.values()];
+ if(hcfg.met==="n"){it=it.map(e=>({k:e.k,v:e.n,e})).sort((a,b)=>b.v-a.v);bars($("b-hdim"),it,i=>`${i.v} <small>(${i.e.ok} a tiempo · ${i.e.t} tarde · ${i.e.v} vencidas · ${i.e.p} pend.)</small>`,Math.max(1,...it.map(i=>i.v)))}
+ else{it=it.filter(e=>e.ok+e.t+e.v>0).map(e=>({k:e.k,v:pct(e.ok,e.ok+e.t+e.v),e})).sort((a,b)=>b.v-a.v);bars($("b-hdim"),it,i=>`${i.v} % <small>(${i.e.ok} de ${i.e.ok+i.e.t+i.e.v})</small>`,100,col)}
+ [...$("t-hdim").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.d===hcfg.dim));[...$("t-hmet").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===hcfg.met));
+}
+$("t-hdim").innerHTML=DIMS.map(d=>`<button type="button" class="btn" data-d="${d[0]}">${d[1]}</button>`).join("");
+$("t-hdim").onclick=e=>{const b=e.target.closest("button");if(b){hcfg.dim=b.dataset.d;hoyDim()}};
+$("t-hmet").onclick=e=>{const b=e.target.closest("button");if(b){hcfg.met=b.dataset.m;hoyDim()}};
+function render(){hoyDim();const rows=base();kpis(rows);dim(rows);drv(rows);alm(rows);par(rows);hoy();dest();
  [...$("t-dim").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.d===cfg.dim));[...$("t-met").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===cfg.met));[...$("t-alm").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===cfg.alm))}
 $("t-dim").innerHTML=DIMS.map(d=>`<button type="button" class="btn" data-d="${d[0]}">${d[1]}</button>`).join("");
 $("t-dim").onclick=e=>{const b=e.target.closest("button");if(b){cfg.dim=b.dataset.d;render()}};
