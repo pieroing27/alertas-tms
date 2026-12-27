@@ -89,11 +89,17 @@ const fmt=t=>t?`${t.slice(8,10)}/${t.slice(5,7)} ${t.slice(11,16)}`:"—";
 function sel(){const dia=$("f-dia").value,op=$("f-op").value,ab=$("f-ab").checked,n=nowS();return rows.filter(r=>(dia==="todos"||(dia==="venc"?r.c<=n:r.d===dia))&&(!op||r.o===op)&&(!ab||r.s!=="FINALIZADA"))}
 const last=r=>{const s=r.hs||"";for(let i=7;i>=0;i--)if(s[i]==="1")return i;return -1};
 const sec=document.createElement("section");sec.className="sec";sec.id="h-an";
-sec.innerHTML='<div class="card"><h2>Hitos de las OTs: anillo por último hito registrado</h2><p class="note">Cada sector cuenta las OTs cuyo último hito marcado es ese: ingreso y salida de almacén vacío, garita, packing y puerto. «Sin hitos» aún no marcan ninguno. Toca un sector para ver el detalle.</p><div class="don" id="h-don"></div><div id="h-det"></div></div>';
+sec.innerHTML='<div class="two"><div class="card"><h2>Hitos de las OTs: anillo por último hito registrado</h2><p class="note">Cada sector cuenta las OTs cuyo último hito marcado es ese: ingreso y salida de almacén vacío, garita, packing y puerto. «Sin hitos» aún no marcan ninguno. Toca un sector para ver el detalle.</p><div class="don" id="h-don"></div></div><div class="card"><h2>Hitos completados del total</h2><p class="note" id="h-tot"></p><div class="don" id="h-don2"></div></div></div><div id="h-det"></div>';
 $("kpis").after(sec);
 function panel(title,list){
  const d=$("h-det");
  d.innerHTML=`<div class="dh" style="margin-top:14px"><p class="note" style="margin:0"><b>${T.esc(title)}</b> · ${list.length} OT${list.length===1?"":"s"}</p><button class="btn" id="h-x" type="button">Cerrar detalle</button></div>`+T.table(["Pedido","Booking","Operador","Tracto","Cita packing","Último hito","Etapa"],list.map(r=>[r.p,r.b||"—",r.o,r.t||"—",fmt(r.c),last(r)<0?"Sin hitos":HIT[last(r)],r.e]),"Sin OTs en este grupo.");
+ $("h-x").onclick=()=>{d.innerHTML=""};
+}
+const cnt=r=>(r.hs||"").split("").filter(x=>x==="1").length;
+function panel2(title,list){
+ const d=$("h-det");
+ d.innerHTML=`<div class="card" style="margin-top:14px"><h2>${T.esc(title)}</h2><div class="dh" style="margin-top:12px"><p class="note" style="margin:0">${list.length} OT${list.length===1?"":"s"}</p><button class="btn" id="h-x" type="button">Cerrar detalle</button></div>`+T.table(["Pedido","Booking","Operador","Tracto","Cita packing","Hitos completos","Hitos que faltan"],list.map(r=>[r.p,r.b||"—",r.o,r.t||"—",fmt(r.c),cnt(r)+" de 8",HIT.filter((_,i)=>(r.hs||"")[i]!=="1").join(", ")||"Ninguno"]),"Sin OTs en este grupo.")+"</div>";
  $("h-x").onclick=()=>{d.innerHTML=""};
 }
 function render(){
@@ -101,6 +107,9 @@ function render(){
  const segs=[{k:"Sin hitos",n:0,c:"var(--s0)",rows:[]}].concat(HIT.map((k,i)=>({k,n:0,c:`var(--s${i+1})`,rows:[]})));
  for(const r of list){const s=segs[last(r)+1];s.n++;s.rows.push(r)}
  T.donut($("h-don"),segs,list.length,s=>panel(s.k,s.rows));
+ const tot=list.length*8,ok=list.reduce((a,r)=>a+cnt(r),0);
+ $("h-tot").textContent=tot?`${ok} de ${tot} hitos completos (${list.length} OTs × 8 hitos). Toca un sector para ver qué OTs y qué hitos.`:"Sin OTs con estos filtros.";
+ T.donut($("h-don2"),[{k:"Hitos completos",n:ok,c:"var(--s5)"},{k:"Hitos pendientes",n:tot-ok,c:"var(--s3)"}],tot?Math.round(100*ok/tot)+"%":"—",s=>panel2(s.k+` (${s.n} hitos)`,s.k==="Hitos completos"?list.filter(r=>cnt(r)>0):list.filter(r=>cnt(r)<8)));
 }
 ["f-dia","f-op","f-ab"].forEach(id=>$(id).addEventListener("change",render));
 render();

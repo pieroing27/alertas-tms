@@ -118,7 +118,7 @@ document.querySelector(".kpis").after(res);res.after(pan);
 /* eta */
 const eta=document.createElement("section");eta.className="card sec";eta.id="eta";
 eta.innerHTML='<h2>Llegadas por ETA a planta</h2><p class="note" style="margin:0">Unidades que aún no llegan a planta, según el ETA del GPS (OTs con cita hoy y mañana). Elige un rango de horas, por ejemplo de 17:00 a 18:00, o usa los atajos.</p><div class="filt"><label>Desde<select id="e-d"></select></label><label>Hasta<select id="e-h"></select></label></div><div class="chips" id="e-chips"></div><p class="note" id="e-n" style="margin:0"></p><div class="don" id="e-don"></div><div class="solo-det" id="e-tb"></div>';
-$("fr").closest("section").after(eta);
+$("ta").closest("section").after(eta);
 for(let h=0;h<24;h++)$("e-d").add(new Option(String(h).padStart(2,"0")+":00",h));
 for(let h=1;h<=24;h++)$("e-h").add(new Option(String(h).padStart(2,"0")+":00",h));
 $("e-d").value=0;$("e-h").value=24;
@@ -126,18 +126,40 @@ const CH=[["Hasta 16:00",0,16],["Hasta 17:00",0,17],["Hasta 18:00",0,18],["Despu
 $("e-chips").innerHTML=CH.map((c,i)=>`<button type="button" class="btn" data-i="${i}" aria-pressed="false">${c[0]}</button>`).join("");
 $("e-chips").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;const c=CH[+b.dataset.i];$("e-d").value=c[1];$("e-h").value=c[2];renderEta()});
 $("e-d").onchange=$("e-h").onchange=()=>renderEta();
+let OV={};
+const E=o=>OV[o.pedido]&&OV[o.pedido].eta?OV[o.pedido].eta:(o.eta_iso||"");
 function renderEta(){
  const c=cur().c,ots=c.ots||[],d=+$("e-d").value,h=+$("e-h").value,day=c.hora.slice(0,10);
  [...$("e-chips").children].forEach((b,i)=>b.setAttribute("aria-pressed",CH[i][1]===d&&CH[i][2]===h));
- const base=ots.filter(o=>o.eta_iso&&["Por iniciar","En alm. vacío","En ruta a planta"].includes(o.etapa));
- const hoyR=base.filter(o=>o.eta_iso.slice(0,10)===day),otra=base.length-hoyR.length;
+ const base=ots.filter(o=>E(o)&&["Por iniciar","En alm. vacío","En ruta a planta"].includes(o.etapa));
+ const hoyR=base.filter(o=>E(o).slice(0,10)===day),otra=base.length-hoyR.length;
  if(d>=h){$("e-n").textContent="El rango no es válido: «Desde» debe ser menor que «Hasta».";$("e-don").replaceChildren();$("e-tb").innerHTML="";return}
- const inR=hoyR.filter(o=>{const m=+o.eta_iso.slice(11,13)*60+ +o.eta_iso.slice(14,16);return m>=d*60&&m<=h*60}).sort((a,b)=>a.eta_iso.localeCompare(b.eta_iso));
+ const mins=o=>+E(o).slice(11,13)*60+ +E(o).slice(14,16);
+ const inR=hoyR.filter(o=>mins(o)>=d*60&&mins(o)<=h*60).sort((a,b)=>E(a).localeCompare(E(b)));
  $("e-n").textContent=`${inR.length} unidad${inR.length===1?"":"es"} con ETA entre ${String(d).padStart(2,"0")}:00 y ${String(h).padStart(2,"0")}:00 del ${c.hora.slice(8,10)}/${c.hora.slice(5,7)}.`+(otra?` Hay ${otra} más con ETA en otra fecha, no incluidas.`:"");
- const segs=[];for(let x=d;x<h;x++){const rr=inR.filter(o=>+o.eta_iso.slice(11,13)===x);if(rr.length)segs.push({k:`${String(x).padStart(2,"0")}:00 a ${String(x+1).padStart(2,"0")}:00`,n:rr.length,c:hue(x*2.1),h:x})}
+ const segs=[];for(let x=d;x<h;x++){const rr=inR.filter(o=>+E(o).slice(11,13)===x);if(rr.length)segs.push({k:`${String(x).padStart(2,"0")}:00 a ${String(x+1).padStart(2,"0")}:00`,n:rr.length,c:hue(x*2.1),h:x})}
  T.donut($("e-don"),segs,inR.length,s=>{$("e-d").value=s.h;$("e-h").value=s.h+1;renderEta()});
- $("e-tb").innerHTML=T.table(["Pedido","Operador","Tracto","Cita","ETA","Velocidad","Etapa","Mapa"],inR.map(o=>[o.pedido,o.operador,o.tracto||"—",o.cita,o.eta.slice(6),o.vel!=null&&isFinite(+o.vel)?Math.round(+o.vel)+" km/h":"s/d",o.etapa,mapa(o)]),"Ninguna unidad con ETA en este rango.");
+ const man=o=>OV[o.pedido]&&OV[o.pedido].eta;
+ $("e-tb").innerHTML=T.table(["Pedido","Operador","Tracto","Cita","ETA","Velocidad","Etapa","ETA manual","Mapa"],inR.map(o=>[o.pedido,o.operador,o.tracto||"—",o.cita,E(o).slice(11,16)+(man(o)?" (manual)":""),o.vel!=null&&isFinite(+o.vel)?Math.round(+o.vel)+" km/h":"s/d",o.etapa,{html:`<span class="etam"><input type="datetime-local" data-p="${T.esc(o.pedido)}" value="${T.esc(E(o))}" aria-label="ETA manual de ${T.esc(o.pedido)}"><button type="button" class="btn" data-a="g" data-p="${T.esc(o.pedido)}">Guardar</button>${man(o)?`<button type="button" class="btn" data-a="q" data-p="${T.esc(o.pedido)}">Quitar</button>`:""}</span>`},mapa(o)]),"Ninguna unidad con ETA en este rango.");
 }
+async function enviarEta(p,eta){
+ const n=$("e-n"),prev=n.textContent;n.textContent="Guardando…";
+ try{
+  const r=await fetch("/api/eta",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({pedido:p,eta})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){n.textContent=j.error||"No se pudo guardar.";return}
+  OV=j.eta||{};renderEta();$("e-n").textContent=(eta?`ETA manual de ${p} guardado: ${eta.slice(11,16)}. `:`ETA manual de ${p} quitado. `)+$("e-n").textContent;
+ }catch(e){n.textContent="No se pudo guardar. Revisa tu conexión."}
+}
+$("e-tb").addEventListener("click",ev=>{
+ const b=ev.target.closest("button[data-a]");if(!b)return;
+ const p=b.dataset.p;
+ if(b.dataset.a==="q")return enviarEta(p,"");
+ const i=[...$("e-tb").querySelectorAll("input[data-p]")].find(x=>x.dataset.p===p);
+ if(!i||!i.value){$("e-n").textContent="Escribe una fecha y hora de ETA antes de guardar.";return}
+ enviarEta(p,i.value);
+});
+if(location.protocol==="https:")fetch("/api/eta",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.eta){OV=j.eta;renderEta()}}).catch(()=>{});
 function setSel(id,v){const s=$(id);s.value=v;s.dispatchEvent(new Event("change"));T.setVista("detalle");$("ta").scrollIntoView({behavior:"smooth",block:"start"})}
 function count(list,key){const m=new Map();for(const a of list){let e=m.get(a[key]);if(!e){e={k:a[key],n:0,o:+a.orden||0};m.set(a[key],e)}e.n++}return[...m.values()].sort((a,b)=>b.n-a.n||a.o-b.o)}
 function renderRes(){
