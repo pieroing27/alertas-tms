@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hitos y cumplimiento · Alertas TMS UVA</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*__CSS__*/
+.bar{grid-template-columns:minmax(0,38%) 1fr minmax(78px,auto)}.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.four{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}.don{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;min-height:200px}.don svg{width:100%;max-width:190px;height:auto}.leg{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:5px;font-size:13px}.leg li{display:flex;align-items:center;gap:8px;padding:2px 4px;border-radius:4px}.leg i{width:10px;height:10px;border-radius:3px;flex:none}.leg span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.leg b{font-variant-numeric:tabular-nums;font-weight:600}details{font-size:13px;color:var(--mu)}summary{cursor:pointer;font-weight:600;color:var(--ik)}
+.bar.clk,.leg li.clk,.don path{cursor:pointer}.bar.clk:hover,.leg li.clk:hover{background:var(--sg)}.don path:hover{opacity:.8}.bar.clk:focus-visible,.leg li.clk:focus-visible,.don path:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+#det{margin-top:14px}#det[hidden]{display:none}.dh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.dh p{margin:0;flex:1 1 260px}.dh .btn{min-height:34px}</style>
+</head>
+<body>
+<header class="top"><div>
+<span class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#5b8fa8"/><path d="M16 7 5 26h22zM16 14v6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg><span>TMS UVA<small>Alertas operativas</small></span></span>
+<nav aria-label="Secciones"><a href="/">Alertas</a><a href="/graficos" aria-current="page">Gráficos</a></nav>
+</div></header>
+<main>
+<section>
+<p class="eye">Control de transporte · Hitos</p>
+<h1>Hitos y cumplimiento de OTs</h1>
+<p class="lead" id="lead">—</p>
+<div class="fresh"><span class="dot ok"></span><span>Datos del TMS al <b id="gen">—</b> (hora Perú)</span></div>
+</section>
+<section class="card">
+<h2>Filtros</h2>
+<div class="ctl" role="group" aria-label="Filtros">
+<label>Día de cita en packing<select id="f-dia"></select></label>
+<label>Operador<select id="f-op"></select></label>
+<label>Tolerancia de llegada a packing<select id="f-tol"><option value="0">Sin tolerancia</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label>
+<label class="chk"><input type="checkbox" id="f-ab"> Solo OTs abiertas</label>
+</div>
+</section>
+<section class="kpis" id="kpis" aria-label="Indicadores principales"></section>
+<section class="sec" id="det" hidden aria-live="polite">
+<h2 id="det-t">Detalle</h2>
+<div class="dh"><p class="note" id="det-n" style="margin:0"></p><button class="btn" id="det-x" type="button">Cerrar detalle</button></div>
+<div class="scroll"><table class="stack" id="det-tb"><thead></thead><tbody></tbody></table></div>
+</section>
+<section class="sec">
+<div><h2>Dónde están las unidades</h2>
+<p class="note" style="margin:0">Etapa actual de cada OT según los hitos de geocerca. Una OT finalizada cuenta como «En puerto».</p></div>
+<div class="two">
+<div class="card"><h2>Etapa actual</h2><div class="don" id="d-etapa"></div></div>
+<div class="card"><h2>Cierre de hitos</h2><p class="note">Porcentaje de OTs que ya registró cada hito. Toca una barra para ver las que les falta, con su cita.</p><div id="b-hitos"></div></div>
+</div>
+</section>
+<section class="sec">
+<div><h2>Cumplimiento de cita en packing</h2>
+<p class="note" style="margin:0">Compara el ingreso a garita o packing con la cita en packing. Las citas que aún no llegan no cuentan.</p></div>
+<div class="two">
+<div class="card"><h2>Llegada a packing frente a la cita</h2><div class="don" id="d-cita"></div></div>
+<div class="card"><h2>Cuánto antes o después de la cita en packing</h2><div id="b-difs"></div></div>
+</div>
+</section>
+<section class="sec">
+<div><h2>Registros del TMS</h2>
+<p class="note" style="margin:0">Si la OT ya tiene cada registro. Frío es el campo EncFrio del API.</p></div>
+<div class="four">
+<div class="card"><h2>EIR</h2><div class="don" id="d-eir"></div></div>
+<div class="card"><h2>N° de contenedor</h2><div class="don" id="d-cont"></div></div>
+<div class="card"><h2>Cita puerto</h2><div class="don" id="d-cpu"></div></div>
+<div class="card"><h2>Frío (EncFrio)</h2><div class="don" id="d-frio"></div></div>
+</div>
+</section>
+<section class="sec">
+<div class="card sec">
+<h2>Cumplimiento por operador</h2>
+<p class="note" style="margin:0">Toca un operador para ver sus OTs pendientes.</p>
+<div class="ctl"><label>Indicador<select id="f-ind"><option value="cita">Llegó a tiempo a la cita en packing</option><option value="eir">EIR registrado</option><option value="cont">N° de contenedor registrado</option><option value="cpu">Cita puerto registrada</option><option value="puerto">Llegó a puerto</option><option value="asig">Unidad y conductor asignados</option><option value="frio">Frío (EncFrio verdadero)</option></select></label></div>
+<div id="b-op"></div>
+</div>
+</section>
+<details class="card"><summary>Cómo se calcula</summary>
+<p>«A tiempo»: llegar a garita o packing hasta la cita más la tolerancia; «Llegó tarde»: después de ese límite; «Sin ingreso registrado»: cita vencida sin hito de garita ni packing. Incluye OTs con cita desde 8 días atrás hasta 3 adelante, sin anuladas ni canceladas.</p>
+</details>
+</main>
+<script type="application/json" id="datos">__DATOS__</script>
+<script>{const t=JSON.parse(document.getElementById("datos").textContent),e=t.rows,n=t=>document.getElementById(t),a="http://www.w3.org/2000/svg",o=t=>`var(--s${t%6})`,r=["var(--ac)","var(--bd)","var(--s0)"],i=["Por iniciar","En alm. vacío","En ruta a planta","En planta","Salió de planta","En puerto"],l={dia:new Date(Date.now()-18e6).toISOString().slice(0,10),op:"",tol:0,ab:!1,ind:"cita"},s=t=>t.toLocaleString("es-PE",{maximumFractionDigits:1}),c=(t,e)=>e?100*t/e:0,d=t=>t.reduce((t,e)=>t+e,0),p=t=>t?`${t.slice(8,10)}/${t.slice(5,7)} ${t.slice(11,16)}`:"",g=t.generado.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);n("gen").textContent=`${g[3]}/${g[2]} ${g[4]}:${g[5]}`;const u=()=>new Date(Date.now()-18e6).toISOString().slice(0,16),h=(t,e,n)=>{const a=document.createElement(t);return e&&(a.className=e),null!=n&&(a.textContent=n),a},f={ret:{h:"Cita retiro",f:t=>p(t.cr)||"Sin cita de retiro"},pack:{h:"Cita packing",f:t=>p(t.c)||"Sin cita"},pue:{h:"Cita puerto",f:t=>p(t.cu)||"Sin cita puerto"}};function elegidas(){const t=u();return e.filter(e=>("todos"===l.dia||("venc"===l.dia?e.c<=t:e.d===l.dia))&&((!l.op||e.o===l.op)&&(!l.ab||"FINALIZADA"!==e.s)))}function clasCita(t){return t.c>u()?"Cita pendiente":t.lg?t.m<=l.tol?"A tiempo":"Llegó tarde":"Sin ingreso registrado"}function cerrar(){n("det").hidden=!0}function detalle(t,e,a,c){const o=[...e].sort((t,e)=>String(t.c).localeCompare(String(e.c))||String(t.p).localeCompare(String(e.p))),r=["Pedido","Booking","Operador","Tracto"];a&&r.push(a.h),n("det-t").textContent=t,n("det-n").textContent=o.length?`${o.length} OT${1===o.length?"":"s"} con los filtros elegidos.`:"Ninguna OT con estos filtros.";const i=n("det-tb").tHead;i.replaceChildren();const l=h("tr");r.forEach(t=>l.append(h("th","",t))),i.append(l);const s=n("det-tb").tBodies[0];if(s.replaceChildren(),!o.length){const t=h("tr"),e=h("td","empty","Sin OTs en este grupo.");e.colSpan=r.length,t.append(e),s.append(t)}o.forEach(t=>{const e=h("tr");[t.p,t.b||"—",t.o,t.t||"—"].concat(a?[a.f(t)]:[]).forEach((t,n)=>{const a=h("td","nw",t);a.dataset.l=r[n],e.append(a)}),s.append(e)}),c.closest(".card").append(n("det")),n("det").hidden=!1,n("det").scrollIntoView({behavior:"smooth",block:"nearest"})}function activar(t,e){t.classList.add("clk"),t.tabIndex=0,t.setAttribute("role","button"),t.addEventListener("click",e),t.addEventListener("keydown",t=>{"Enter"!==t.key&&" "!==t.key||(t.preventDefault(),e())})}function vacio(t,e){t.replaceChildren(h("p","empty",e))}function donut(t,e,n,o,r){t.replaceChildren();const i=d(e.map(t=>t.rows.length));if(!i)return void vacio(t,"Sin OTs con estos filtros.");const l=document.createElementNS(a,"svg");l.setAttribute("viewBox","0 0 200 200"),l.setAttribute("role","group"),l.setAttribute("aria-label","Gráfico circular: "+e.filter(t=>t.rows.length).map(t=>`${t.k} ${t.rows.length}`).join(", "));let p=-Math.PI/2;const g=(t,e)=>[100+t*Math.cos(e),100+t*Math.sin(e)],u=z=>()=>detalle(`${o}: ${z.k}`,z.rows,z.extra||r,t);for(const t of e.filter(t=>t.rows.length)){const e=t.rows.length/i,n=p+2*Math.min(e,.99999)*Math.PI,o=n-p>Math.PI?1:0,[r,d]=g(92,p),[h,f]=g(92,n),[m,$]=g(58,n),[v,k]=g(58,p),w=document.createElementNS(a,"path");w.setAttribute("d",`M${r},${d}A92,92 0 ${o} 1 ${h},${f}L${m},${$}A58,58 0 ${o} 0 ${v},${k}Z`),w.style.fill=t.c,w.style.stroke="var(--sf)",w.style.strokeWidth="2px",w.setAttribute("aria-label",`${t.k}: ${t.rows.length}`),activar(w,u(t)),l.append(w),p=n}const f=document.createElementNS(a,"text");f.setAttribute("x",100),f.setAttribute("y",108),f.setAttribute("text-anchor","middle"),f.style.cssText="font:700 28px Poppins,system-ui,sans-serif;fill:var(--ik);pointer-events:none",f.textContent=null!=n?n:i,l.append(f),t.append(l);const m=h("ul","leg");for(const t of e){const e=h("li"),n=h("i");n.style.background=t.c,e.append(n,h("span","",t.k),h("b","",`${t.rows.length} · ${s(c(t.rows.length,i))}%`)),activar(e,u(t)),m.append(e)}t.append(m)}function barras(t,e){if(t.replaceChildren(),e.length)for(const n of e){const e=h("button","bar"),a=h("span","l",n.k);a.title=n.k;const o=h("span","trk"),r=h("span","f");r.style.width=Math.max(0,Math.min(100,n.v))+"%",r.style.minWidth=n.v>0?"3px":"0",r.style.background=n.c||"var(--ac)",n.r&&(o.style.background=n.r),o.append(r),e.type="button",e.append(a,o,h("span","n",n.t)),e.title=n.tip||"Toca para ver las OTs",e.classList.add("clk"),e.addEventListener("click",()=>detalle(n.titulo,n.rows,n.extra,t)),t.append(e)}else vacio(t,"Sin datos con estos filtros.")}const m=(t,e)=>t.filter(t=>t[e]).length;function selects(){const t={};e.forEach(e=>{t[e.d]=(t[e.d]||0)+1}),t[l.dia]=t[l.dia]||0;const a=Object.keys(t).sort().reverse(),o=n("f-dia");o.replaceChildren(new Option("Citas ya vencidas (todas)","venc"),new Option("Todos los días","todos"),...a.map(e=>new Option(`${e.slice(8,10)}/${e.slice(5,7)} (${t[e]} OTs)`,e)));const r=n("f-op");r.replaceChildren(new Option("Todos los operadores",""),...[...new Set(e.map(t=>t.o))].sort().map(t=>new Option(t,t))),o.value=l.dia,r.value=l.op}function lead(t,e){const a=e.filter(t=>"Cita pendiente"!==t).length,o=e.filter(t=>"A tiempo"===t).length;n("lead").textContent=t.length?`${t.length} OTs elegidas: ${m(t,"eir")} con EIR, ${m(t,"ct")} con contenedor y ${t.filter(t=>"En puerto"===t.e).length} ya en puerto. ${a?`${s(c(o,a))}% llegó a tiempo a su cita en packing (${o} de ${a}).`:"Aún no vence ninguna cita en packing."}`:"No hay OTs con estos filtros."}function kpis(t,e){const a=n("kpis");a.replaceChildren();const o=e.filter(t=>"Cita pendiente"!==t).length,r=e.filter(t=>"A tiempo"===t).length,i=e=>t.filter(t=>t.e===e).length,l=[["OTs elegidas",t.length,""],["En alm. vacío",i("En alm. vacío"),"unidades"],["En ruta a planta",i("En ruta a planta"),"unidades"],["En planta",i("En planta"),"unidades"],["Salió de planta",i("Salió de planta"),"unidades"],["En puerto",i("En puerto"),"incluye finalizadas"],["A tiempo en packing",o?s(c(r,o))+"%":"—",`${r} de ${o}`],["EIR registrado",t.length?s(c(m(t,"eir"),t.length))+"%":"—",`${m(t,"eir")} de ${t.length}`],["Contenedor registrado",t.length?s(c(m(t,"ct"),t.length))+"%":"—",`${m(t,"ct")} de ${t.length}`]];for(const[t,e,n]of l){const o=h("div","card kpi");o.append(h("p","",t),h("b","",e),h("small","",n)),a.append(o)}}const $=[["Ingreso a alm. vacío","ai",f.ret],["Salida de alm. vacío","ao",f.ret],["N° de contenedor","ct",null],["EIR","eir",null],["Ingreso a planta","lg",f.pack],["Salida de planta","po",f.pack],["Cita puerto","cp",null],["Llegada a puerto","pu",f.pue],["Frío (EncFrio)","fr",null]];function draw(){cerrar();const t=elegidas(),e=t.map(clasCita);lead(t,e),kpis(t,e),donut(n("d-etapa"),i.map((e,n)=>({k:e,rows:t.filter(t=>t.e===e),c:o(n)})),null,"Etapa actual"),barras(n("b-hitos"),t.length?$.map(([e,n,a])=>{const o=m(t,n),r=t.filter(t=>!t[n]),i=c(o,t.length);return{k:e,v:i,t:`${s(i)}% (${o}/${t.length})`,c:"var(--ac)",r:"var(--s0)",rows:r,extra:a||void 0,titulo:`Falta marcar el hito: ${e}`,tip:`Toca para ver las ${r.length} OTs a las que les falta`}}):[]);donut(n("d-cita"),["A tiempo","Llegó tarde","Sin ingreso registrado"].map((n,a)=>({k:n,rows:t.filter((t,a)=>e[a]===n),c:r[a],extra:"Sin ingreso registrado"===n?f.pack:{h:"Min. frente a la cita",f:t=>null==t.m?"—":`${t.m>0?"+":""}${t.m} min`}})),null,"Llegada a packing");const a=t.filter(t=>t.lg&&t.c<=u()),d={h:"Min. frente a la cita",f:t=>`${t.m>0?"+":""}${t.m} min`};barras(n("b-difs"),a.length?[["Más de 1 h antes",t=>t<-60],["Hasta 1 h antes",t=>t>=-60&&t<=0],["0 a 30 min tarde",t=>t>0&&t<=30],["30 min a 2 h tarde",t=>t>30&&t<=120],["Más de 2 h tarde",t=>t>120]].map(([t,e],n)=>{const o=a.filter(t=>e(t.m)),i=c(o.length,a.length);return{k:t,v:i,t:`${s(i)}% (${o.length})`,c:r[[0,0,1,2,2][n]],rows:o,extra:d,titulo:`Llegada a packing: ${t}`}}):[]);for(const[e,a,o,r,i]of[["d-eir","eir","Con EIR","Sin EIR","EIR"],["d-cont","ct","Con contenedor","Sin contenedor","N° de contenedor"],["d-cpu","cp","Con cita puerto","Sin cita puerto","Cita puerto"],["d-frio","fr","Frío verdadero","Frío falso","Frío (EncFrio)"]]){const l=t.filter(t=>t[a]),d=t.filter(t=>!t[a]);donut(n(e),[{k:o,rows:l,c:"var(--ac)"},{k:r,rows:d,c:"var(--bd)"}],t.length?s(c(l.length,t.length))+"%":"—",i)}const p={cita:[(t,n)=>"A tiempo"===e[n],(t,n)=>"Cita pendiente"!==e[n]],eir:[t=>t.eir,()=>!0],cont:[t=>t.ct,()=>!0],cpu:[t=>t.cp,()=>!0],puerto:[t=>t.pu,()=>!0],asig:[t=>t.as,()=>!0],frio:[t=>t.fr,()=>!0]}[l.ind],g=n("f-ind").selectedOptions[0].textContent,h={};t.forEach((t,e)=>{if(!p[1](t,e))return;const n=h[t.o]||(h[t.o]={n:0,d:0,pend:[]});n.d++,p[0](t,e)?n.n++:n.pend.push(t)}),barras(n("b-op"),Object.entries(h).map(([t,e])=>({k:t,v:c(e.n,e.d),t:`${s(c(e.n,e.d))}% (${e.n}/${e.d})`,c:"var(--ac)",r:"var(--bd)",d:e.d,rows:e.pend,titulo:`${t}: pendientes de «${g}»`,tip:`Toca para ver las ${e.pend.length} OTs pendientes`})).sort((t,e)=>e.d-t.d||t.k.localeCompare(e.k)))}selects(),n("f-dia").onchange=t=>{l.dia=t.target.value,draw()},n("f-op").onchange=t=>{l.op=t.target.value,draw()},n("f-tol").onchange=t=>{l.tol=+t.target.value,draw()},n("f-ab").onchange=t=>{l.ab=t.target.checked,draw()},n("f-ind").onchange=t=>{l.ind=t.target.value,draw()},n("det-x").onclick=cerrar,draw()}</script>
+<script>/*__COMUN__*/</script>
+<script>(()=>{
+const T=window.TMS,$=id=>document.getElementById(id);
+const rows=JSON.parse($("datos").textContent).rows;
+const HIT=["Ingreso alm. vacío","Salida alm. vacío","Ingreso garita","Salida garita","Ingreso packing","Salida packing","Ingreso puerto","Salida puerto"];
+const nowS=()=>new Date(Date.now()-18e6).toISOString().slice(0,16);
+const fmt=t=>t?`${t.slice(8,10)}/${t.slice(5,7)} ${t.slice(11,16)}`:"—";
+function sel(){const dia=$("f-dia").value,op=$("f-op").value,ab=$("f-ab").checked,n=nowS();return rows.filter(r=>(dia==="todos"||(dia==="venc"?r.c<=n:r.d===dia))&&(!op||r.o===op)&&(!ab||r.s!=="FINALIZADA"))}
+const last=r=>{const s=r.hs||"";for(let i=7;i>=0;i--)if(s[i]==="1")return i;return -1};
+const sec=document.createElement("section");sec.className="sec";sec.id="h-an";
+sec.innerHTML='<div class="card"><h2>Hitos de las OTs: anillo por último hito registrado</h2><p class="note">Cada sector cuenta las OTs cuyo último hito marcado es ese: ingreso y salida de almacén vacío, garita, packing y puerto. «Sin hitos» aún no marcan ninguno. Toca un sector para ver el detalle.</p><div class="don" id="h-don"></div><div id="h-det"></div></div>';
+$("kpis").after(sec);
+function panel(title,list){
+ const d=$("h-det");
+ d.innerHTML=`<div class="dh" style="margin-top:14px"><p class="note" style="margin:0"><b>${T.esc(title)}</b> · ${list.length} OT${list.length===1?"":"s"}</p><button class="btn" id="h-x" type="button">Cerrar detalle</button></div>`+T.table(["Pedido","Booking","Operador","Tracto","Cita packing","Último hito","Etapa"],list.map(r=>[r.p,r.b||"—",r.o,r.t||"—",fmt(r.c),last(r)<0?"Sin hitos":HIT[last(r)],r.e]),"Sin OTs en este grupo.");
+ $("h-x").onclick=()=>{d.innerHTML=""};
+}
+function render(){
+ const list=sel();$("h-det").innerHTML="";
+ const segs=[{k:"Sin hitos",n:0,c:"var(--s0)",rows:[]}].concat(HIT.map((k,i)=>({k,n:0,c:`var(--s${i+1})`,rows:[]})));
+ for(const r of list){const s=segs[last(r)+1];s.n++;s.rows.push(r)}
+ T.donut($("h-don"),segs,list.length,s=>panel(s.k,s.rows));
+}
+["f-dia","f-op","f-ab"].forEach(id=>$(id).addEventListener("change",render));
+render();
+[$("b-hitos").closest(".card"),$("b-difs").closest(".card"),$("b-op").closest("section"),document.querySelector("details.card")].forEach(e=>e&&e.classList.add("solo-det"));
+})();</script>
+</body>
+</html>
