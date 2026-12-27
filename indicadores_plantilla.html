@@ -80,7 +80,7 @@ const DIMS=[["op","Operador"],["nv","Naviera"],["pol","POL (terminal)"],["ds","D
 const pct=(k,n)=>n?Math.round(1000*k/n)/10:0;
 const col=p=>p>=90?"var(--s5)":p>=75?"var(--s3)":"var(--bd)";
 function ev(r,tol){if(r.l)return ms(r.l)<=ms(r.c)+tol*6e4?1:0;if(r.st!=="FINALIZADA"&&ms(r.c)<NOW-120*6e4)return 0;return null}
-const base=()=>D.hist.filter(r=>ms(r.c)>=NOW-cfg.per*DAY&&ms(r.c)<=NOW);
+const base=()=>D.hist.filter(r=>ms(r.c)>=NOW-cfg.per*DAY&&r.c.slice(0,10)<=D.generado.slice(0,10));
 function agg(rows,key){const m=new Map();for(const r of rows){const k=key(r);if(!k)continue;let e=m.get(k);if(!e){e={k,n:0,ev:0,ok:0,disp:0};m.set(k,e)}e.n++;const v=ev(r,cfg.tol);if(v!==null){e.ev++;e.ok+=v}if(r.po)e.disp++}return[...m.values()]}
 function bars(el,items,fmt,mx,color){
  if(!items.length){el.innerHTML='<p class="empty">Sin datos con estos filtros.</p>';return}
