@@ -43,7 +43,7 @@ T.donut=(el,segs,center,fn)=>{
 const top=document.querySelector(".top div"),nav=top&&top.querySelector("nav");
 if(!top)return;
 const bar=document.createElement("span");bar.className="ctlbar";
-bar.innerHTML='<span class="grp" role="group" aria-label="Tamaño de letra"><button type="button" id="fs-m" aria-label="Reducir tamaño de letra">A−</button><button type="button" id="fs-r" aria-label="Tamaño de letra normal">A</button><button type="button" id="fs-p" aria-label="Aumentar tamaño de letra">A+</button></span><span class="grp ejecgrp" role="group" aria-label="Diseño"><button type="button" id="vx-s">Ejecutiva</button><button type="button" id="vx-n">Clásica</button></span><span class="grp" role="group" aria-label="Tipo de vista"><button type="button" id="v-r">Resumen</button><button type="button" id="v-d">Detalle</button></span><button type="button" id="rf" class="rfb" title="Vuelve a cargar los datos ya publicados. No ejecuta la consulta al API. Máximo 5 por hora.">Recargar datos</button><span class="rfm" id="rfm" role="status"></span>';
+bar.innerHTML='<span class="grp" role="group" aria-label="Tamaño de letra"><button type="button" id="fs-m" aria-label="Reducir tamaño de letra">A−</button><button type="button" id="fs-r" aria-label="Tamaño de letra normal">A</button><button type="button" id="fs-p" aria-label="Aumentar tamaño de letra">A+</button></span><button type="button" id="pz" class="rfb" hidden title="Ocultar gráficos o cambiar su orden">Personalizar</button><button type="button" id="rf" class="rfb" title="Vuelve a cargar los datos ya publicados. No ejecuta la consulta al API. Máximo 5 por hora.">Recargar datos</button><span class="rfm" id="rfm" role="status"></span>';
 top.insertBefore(bar,nav);
 if(location.protocol==="https:"){const o=document.createElement("a");o.href="/api/logout";o.textContent="Salir";o.className="salir";o.style.cssText="color:#fff;opacity:.85;font-size:12.5px;font-weight:600;text-decoration:none;padding:6px 10px;border:1px solid #ffffff59;border-radius:6px";bar.append(o)}
 const $=id=>document.getElementById(id);
@@ -54,13 +54,8 @@ $("fs-m").onclick=()=>{fi=Math.max(0,fi-1);ls("tms_fs",fi);font()};
 $("fs-p").onclick=()=>{fi=Math.min(sizes.length-1,fi+1);ls("tms_fs",fi);font()};
 $("fs-r").onclick=()=>{fi=1;ls("tms_fs",fi);font()};
 font();
-T.setVista=v=>{v=v==="resumen"?"resumen":"detalle";document.documentElement.dataset.vista=v;ls("tms_vista",v);$("v-r").setAttribute("aria-pressed",v==="resumen");$("v-d").setAttribute("aria-pressed",v==="detalle")};
-$("v-r").onclick=()=>T.setVista("resumen");$("v-d").onclick=()=>T.setVista("detalle");
-T.setVista(ls("tms_vista")==="resumen"?"resumen":"detalle");
-T.setEjec=v=>{v=v==="no"?"no":"si";document.documentElement.dataset.ejec=v;ls("tms_ejec_v2",v);$("vx-s").setAttribute("aria-pressed",v==="si");$("vx-n").setAttribute("aria-pressed",v==="no")};
-$("vx-s").onclick=()=>T.setEjec("si");$("vx-n").onclick=()=>T.setEjec("no");
-T.setEjec(ls("tms_ejec_v2")==="si"?"si":"no");
-const pp_=location.pathname.replace(/\/$/,"");const pagina=pp_==="/graficos"?"graficos":pp_==="/indicadores"?"indicadores":"index";if(pagina==="indicadores"){$("v-r").parentNode.style.display="none"}
+T.setVista=()=>{document.documentElement.dataset.vista="detalle"};T.setEjec=()=>{document.documentElement.dataset.ejec="no"};T.setVista();T.setEjec();
+const pp_=location.pathname.replace(/\/$/,"");const pagina=pp_==="/graficos"?"graficos":pp_==="/indicadores"?"indicadores":"index";
 $("rf").textContent="Actualizar ahora";
 $("rf").title="Consulta el API del TMS en este momento (puede tardar hasta 1 minuto). Sin límite de actualizaciones.";
 $("rf").onclick=async()=>{
@@ -75,4 +70,67 @@ $("rf").onclick=async()=>{
  }catch(e){m.textContent="No se pudo actualizar. Revisa tu conexión e intenta de nuevo.";b.disabled=false}
 };
 try{const v=JSON.parse(sessionStorage.getItem("tms_live")||"null");if(v&&Date.now()-v.t<30000){const d=new Date(Date.now()-18e6),hh=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0");const m=$("rfm");m.textContent=`Actualizado en vivo a las ${hh}.`;sessionStorage.removeItem("tms_live")}}catch(e){}
+
+T.layout=(cont,key,skip)=>{
+ if(!cont)return;key="tms_lay_"+key;
+ const kids=()=>[...cont.children].filter(e=>!e.matches("script,style")&&!(skip&&skip(e)));
+ kids().forEach((e,i)=>{if(e.dataset.w)return;const d=e.id?e:e.querySelector("[id]");e.dataset.w=(d&&d.id)||("w"+i)});
+ const ws=()=>kids().filter(e=>e.dataset.w);
+ const title=e=>{const h=e.querySelector("h2,summary");return (e.dataset.t||(h&&h.textContent)||"Indicadores").trim()};
+ let st={};try{st=JSON.parse(ls(key)||"{}")||{}}catch(e){}
+ const save=()=>ls(key,JSON.stringify({o:ws().map(w=>w.dataset.w),h:ws().filter(w=>w.hidden).map(w=>w.dataset.w)}));
+ const all=ws();
+ if(all.length){
+  const end=document.createComment("");all[all.length-1].after(end);
+  const ord=(st.o||[]),idx=w=>{const i=ord.indexOf(w.dataset.w);return i<0?1e6+all.indexOf(w):i};
+  [...all].sort((a,b)=>idx(a)-idx(b)).forEach(w=>cont.insertBefore(w,end));end.remove();
+ }
+ const hid=new Set(st.h||[]);all.forEach(w=>{w.hidden=hid.has(w.dataset.w)});
+ all.forEach(w=>{
+  const tb=document.createElement("div");tb.className="wtb";
+  tb.innerHTML='<button type="button" class="wgrip" title="Arrastra para mover (o mantén presionado el título)" aria-label="Mover">⠿</button><button type="button" class="whide" title="Ocultar este gráfico" aria-label="Ocultar">✕</button>';
+  w.append(tb);
+  tb.querySelector(".whide").onclick=()=>{w.hidden=true;save();panel()};
+  tb.querySelector(".wgrip").addEventListener("pointerdown",ev=>{ev.preventDefault();begin(w,ev)});
+  w.addEventListener("pointerdown",ev=>{
+   const h=ev.target.closest("h2");if(!h||!w.contains(h)||ev.target.closest("button,a,input,select"))return;
+   if(h.closest(".det2,#det,#h-det,#r-panel"))return;
+   if(ev.pointerType==="mouse"&&ev.button!==0)return;
+   pend={x:ev.clientX,y:ev.clientY,t:setTimeout(()=>{if(pend){const p=pend;pend=null;begin(w,ev)}},380)};
+  });
+ });
+ let pend=null,drag=null,lastSwap=0,ly=0,raf=0;
+ function begin(w,ev){drag=w;ly=ev.clientY;w.classList.add("wdrag");document.body.classList.add("wdragging");loop()}
+ function loop(){if(!drag)return;const m=70;if(ly<m)scrollBy(0,-Math.ceil((m-ly)/4));else if(ly>innerHeight-m)scrollBy(0,Math.ceil((ly-(innerHeight-m))/4));raf=requestAnimationFrame(loop)}
+ function end(){if(pend){clearTimeout(pend.t);pend=null}if(!drag)return;drag.classList.remove("wdrag");document.body.classList.remove("wdragging");drag=null;cancelAnimationFrame(raf);save();panel()}
+ addEventListener("pointermove",ev=>{
+  if(pend&&Math.hypot(ev.clientX-pend.x,ev.clientY-pend.y)>8){clearTimeout(pend.t);pend=null}
+  if(!drag)return;ly=ev.clientY;
+  const now=Date.now();if(now-lastSwap<140)return;
+  const t=document.elementsFromPoint(ev.clientX,ev.clientY).map(x=>x.closest("[data-w]")).find(x=>x&&x!==drag&&x.parentNode===cont&&!x.hidden);
+  if(!t)return;
+  if(drag.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING)t.after(drag);else t.before(drag);
+  lastSwap=now;
+ });
+ addEventListener("pointerup",end);addEventListener("pointercancel",end);
+ document.addEventListener("touchmove",ev=>{if(drag&&ev.cancelable)ev.preventDefault()},{passive:false});
+ document.addEventListener("contextmenu",ev=>{if(drag||pend)ev.preventDefault()});
+ const pz=document.getElementById("pz"),pp=document.createElement("div");pp.id="pzp";pp.hidden=true;document.body.append(pp);
+ function panel(){
+  pp.innerHTML='<h3>Personalizar</h3><p class="note">Marca lo que quieres ver. Para cambiar el orden arrastra ⠿ (o mantén presionado un título) o usa las flechas.</p><ul></ul><div class="pzb"><button type="button" class="btn" id="pz-r">Restaurar</button><button type="button" class="btn" id="pz-c">Cerrar</button></div>';
+  const ul=pp.querySelector("ul");
+  ws().forEach(w=>{
+   const li=document.createElement("li"),lb=document.createElement("label"),cb=document.createElement("input");
+   cb.type="checkbox";cb.checked=!w.hidden;cb.onchange=()=>{w.hidden=!cb.checked;save()};
+   lb.append(cb,document.createTextNode(" "+title(w)));
+   const up=document.createElement("button"),dn=document.createElement("button");up.type=dn.type="button";up.textContent="▲";dn.textContent="▼";up.title="Subir";dn.title="Bajar";
+   up.onclick=()=>{const l=ws(),i=l.indexOf(w);if(i>0)l[i-1].before(w);save();panel()};
+   dn.onclick=()=>{const l=ws(),i=l.indexOf(w);if(i<l.length-1)l[i+1].after(w);save();panel()};
+   li.append(lb,up,dn);ul.append(li);
+  });
+  pp.querySelector("#pz-c").onclick=()=>{pp.hidden=true};
+  pp.querySelector("#pz-r").onclick=()=>{ls(key,"{}");location.reload()};
+ }
+ pz.hidden=false;pz.onclick=()=>{pp.hidden=!pp.hidden;if(!pp.hidden)panel()};
+};
 })();

@@ -30,6 +30,17 @@ def h8(o, hi):
   elif any(k in g for k in A.PUERTOS) and t1 and (ref is None or t1 >= ref):
    r[6] = 1; r[7] |= int(bool(t2))
  return "".join(map(str, r))
+def sd(v):
+ v = (v or "").strip().upper()
+ return v or "SIN DATO"
+def pol(o):
+ t = (o.get("D_PL_almacen_portuario") or "").upper()
+ return "PARACAS" if "PARACAS" in t else ("CALLAO" if t else "SIN DATO")
+def term(o):
+ t = (o.get("D_PL_almacen_portuario") or "").upper()
+ for k, v in [("PARACAS", "TP PARACAS"), ("APM", "APM TERMINALS"), ("DP WORLD CALLAO", "DP WORLD CALLAO"), ("DP WORLD LOGISTICS", "DP WORLD LOGISTICS")]:
+  if k in t: return v
+ return t[:24] or "SIN DATO"
 rows = []
 for o in ots:
  cita = A.fecha(o.get("FHPosicionInicial")); est = (o.get("Estado") or "").upper()
@@ -51,6 +62,8 @@ for o in ots:
   "eir": int(bool(o.get("FechaEIR"))), "ct": int(bool(o.get("NContenedor"))),
   "cp": int(bool(o.get("UltimaFecha_CitaPuerto"))), "fr": int(o.get("EncFrio") is True),
   "as": int(bool(o.get("D_Vehiculo1") and o.get("D_Chofer"))),
+  "nv": sd(o.get("Naviera") or o.get("D_PL_naviera")), "pl": pol(o), "tm": term(o), "ds": sd(o.get("D_PL_puerto_destino")),
+  "cl": sd(o.get("Cliente")), "tr": sd(o.get("D_Transportista")), "na": sd(o.get("D_PL_nave")),
   "hs": h8(o, hi), "b": o.get("NBooking") or "", "t": o.get("D_Vehiculo1") or "",
   "cr": f(A.fecha(o.get("FHRecojoContenedor"))), "cu": f(A.fecha(o.get("UltimaFecha_CitaPuerto"))),
  })

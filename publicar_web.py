@@ -222,8 +222,8 @@ tr.addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.targe
 $("fd").addEventListener("change",()=>{renderEjec();renderPrio();renderSev();renderTrend()});
 function all(){pan.innerHTML="";renderRes();renderEta();renderEjec();renderPrio();renderSev();renderTrend();recolor()}
 new MutationObserver(all).observe($("nr"),{childList:true});
-["bt","bo","bh","ta","to"].forEach(id=>{const e=$(id).closest("section");e&&e.classList.add("solo-det")});
 all();
+{const mn=document.querySelector("main");T.layout(mn,"alertas",e=>e===mn.firstElementChild||/solo-(res|ejec)/.test(e.className))}
 })();</script>
 </body>
 </html>

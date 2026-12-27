@@ -14,3 +14,17 @@
 .dl{font-size:12px;font-weight:600;color:var(--mu)}.dl.up{color:var(--bd)}.dl.dn{color:var(--s5)}
 .sev3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.sev3 .card{text-align:center;padding:12px}.sev3 b{display:block;font-size:26px}
 .trend svg{width:100%;height:auto;display:block}.trend text{fill:var(--mu);font:11px system-ui,sans-serif}.trend .bar{cursor:pointer}.trend .sel{stroke:var(--ik);stroke-width:2px}
+
+[data-w]{position:relative}[data-w][hidden]{display:none!important}
+.wtb{position:absolute;top:6px;right:8px;z-index:5;display:flex;gap:4px;opacity:0;transition:opacity .15s}
+[data-w]:hover>.wtb,[data-w]:focus-within>.wtb,.wdrag>.wtb{opacity:1}
+@media(hover:none){.wtb{opacity:.85}}
+.wtb button{font:inherit;font-size:13px;line-height:1;width:28px;height:28px;border:0;border-radius:6px;background:#000000a6;color:#fff;cursor:pointer;padding:0}
+.wtb .wgrip{cursor:grab;touch-action:none}.wtb button:hover{background:#000}
+[data-w] h2{user-select:none}.card[data-w]>h2:first-of-type{cursor:grab}
+.wdrag{outline:3px dashed var(--ac);outline-offset:2px;opacity:.75}
+body.wdragging,body.wdragging *{cursor:grabbing!important;user-select:none!important}
+#pzp{position:fixed;top:64px;right:12px;z-index:100;width:min(340px,calc(100vw - 24px));max-height:75vh;overflow:auto;background:var(--sf);color:var(--ik);border:1px solid var(--ln);border-radius:8px;box-shadow:0 8px 28px #0006;padding:14px}
+#pzp[hidden]{display:none}#pzp h3{margin:0 0 4px;font-size:15px}#pzp ul{list-style:none;margin:0 0 10px;padding:0}#pzp li{display:flex;align-items:center;gap:4px;padding:3px 0;border-bottom:1px solid var(--ln)}#pzp li label{flex:1;font-size:13px;cursor:pointer}#pzp li button{border:1px solid var(--ln);background:var(--sg);color:var(--ik);border-radius:4px;width:26px;height:26px;cursor:pointer;font-size:11px}.pzb{display:flex;gap:8px}.pzb .btn{min-height:34px}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;align-items:start}.wgrid>.full,.wgrid>.card:has(.det2),.wgrid>.card:has(#det:not([hidden])),.wgrid>.card:has(#h-det table){grid-column:1/-1}
+.det2{margin-top:14px;border-top:1px solid var(--ln);padding-top:12px}.det2 .dh{margin-bottom:8px}
