@@ -1,8 +1,11 @@
-import os, sys, io, json, time, hmac, hashlib, base64, runpy, contextlib, tempfile
+import os, sys, io, json, time, hmac, hashlib, base64, runpy, contextlib, tempfile, urllib.request
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RAW = "https://raw.githubusercontent.com/pieroing27/alertas-tms/code/"
+ARCHIVOS = ["alertas_uva.py", "exportar_web.py", "publicar_web.py", "graficos.py", "cifrar.py", "plantilla.html", "estilo.css", "comun.js"]
+ROOT = os.path.join(tempfile.gettempdir(), "tms_codigo")
+CODIGO_T = [0]
 LIM, VENTANA, TTL = 5, 3600, 120
 USOS, CACHE = [], {"t": 0, "index": None, "graficos": None}
 
@@ -27,6 +30,15 @@ def sesion_ok(cookie):
     except Exception:
         return False
 
+def bajar_codigo():
+    if time.time() - CODIGO_T[0] < 600 and os.path.exists(os.path.join(ROOT, ARCHIVOS[0])):
+        return
+    os.makedirs(ROOT, exist_ok=True)
+    for f in ARCHIVOS:
+        data = urllib.request.urlopen(RAW + f + "?t=" + str(int(time.time())), timeout=60).read()
+        open(os.path.join(ROOT, f), "wb").write(data)
+    CODIGO_T[0] = time.time()
+
 def ejecutar(nombre):
     sys.modules.pop("alertas_uva", None)
     sys.modules.pop("cifrar", None)
@@ -37,7 +49,9 @@ def ejecutar(nombre):
             raise RuntimeError(str(e.code))
 
 def generar():
-    os.chdir(tempfile.gettempdir())
+    bajar_codigo()
+    os.makedirs(os.path.join(tempfile.gettempdir(), "tms_out"), exist_ok=True)
+    os.chdir(os.path.join(tempfile.gettempdir(), "tms_out"))
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
     with contextlib.redirect_stdout(io.StringIO()):
