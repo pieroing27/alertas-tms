@@ -5,7 +5,7 @@ import alertas_uva as A
 import cifrar
 
 RAW_HIST = "https://raw.githubusercontent.com/pieroing27/alertas-tms/main/historial.enc"
-DIAS_NUEVOS = int(os.environ.get("TMS_DIAS", "3"))
+DIAS_NUEVOS = int(os.environ.get("TMS_DIAS", "10"))
 DESDE = "2026-09-01"  # el historial se conserva desde septiembre (si el API/TMS tiene datos)
 # Dias de transito maritimo REFERENCIALES por puerto de destino (supuesto, editar con datos reales)
 TRANSITO = {"LONG BEACH": 24, "PHILADELPHIA": 20, "GLOUCESTER": 20, "ALGECIRAS": 24, "MANZANILLO": 12,
