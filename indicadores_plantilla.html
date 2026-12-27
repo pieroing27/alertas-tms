@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indicadores · Alertas TMS UVA</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*__CSS__*/
+.ib{display:grid;grid-template-columns:minmax(0,34%) 1fr minmax(96px,auto);gap:10px;align-items:center;padding:5px 6px;border-radius:6px;font-size:13px}
+.ib .tr{height:14px;background:var(--sg);border-radius:4px;overflow:hidden}.ib .tr i{display:block;height:100%;border-radius:4px}
+.ib span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ib b{text-align:right;font-variant-numeric:tabular-nums}.ib small{color:var(--mu);font-weight:500}
+.pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}.tabs .btn{min-height:34px;padding:3px 12px}
+.pp{display:inline-block;min-width:54px;text-align:center;padding:2px 8px;border-radius:4px;font-weight:700;font-size:12px}
+.pp.hi{background:var(--ab);color:var(--s5)}.pp.md{background:var(--wb);color:var(--wn)}.pp.lo{background:var(--bb);color:var(--bd)}.pp.na{background:var(--sg);color:var(--mu)}
+.filt select,.filt input{font:inherit}
+</style>
+</head>
+<body>
+<header class="top"><div>
+<span class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#5b8fa8"/><path d="M16 7 5 26h22zM16 14v6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg><span>TMS UVA<small>Indicadores</small></span></span>
+<nav aria-label="Secciones"><a href="/">Alertas</a><a href="/graficos">Gráficos</a><a href="/indicadores" aria-current="page">Indicadores</a></nav>
+</div></header>
+<main>
+<section>
+<p class="eye">Control de transporte · Indicadores</p>
+<h1>Indicadores de cumplimiento de cita</h1>
+<p class="lead" id="lead">—</p>
+<div class="fresh"><span class="dot ok"></span><span>Datos del TMS al <b id="gen">—</b> (hora Perú)</span></div>
+</section>
+<section class="card sec">
+<h2>Filtros</h2>
+<div class="filt ctl" role="group" aria-label="Filtros">
+<label>Periodo (por fecha de cita)<select id="f-per"><option value="7">Últimos 7 días</option><option value="14">Últimos 14 días</option><option value="30" selected>Últimos 30 días</option><option value="999">Todo el historial</option></select></label>
+<label>Tolerancia de la cita<select id="f-tol"><option value="0" selected>Sin tolerancia</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label>
+<label>Mínimo de OTs por barra<select id="f-min"><option value="1">1</option><option value="3" selected>3</option><option value="5">5</option><option value="10">10</option></select></label>
+</div>
+<p class="note" style="margin:0">Una OT cumple si llega a garita o packing a la hora de su cita o antes (más la tolerancia). Si no tiene hito de llegada y su cita venció hace más de 2 horas, cuenta como incumplida. Las OTs finalizadas sin hito de llegada no se evalúan.</p>
+</section>
+<section class="kpis" id="kp"></section>
+
+<section class="card sec"><h2>Cumplimiento de cita y contenedores despachados</h2>
+<div class="tabs" id="t-dim" role="group" aria-label="Agrupar por"></div>
+<div class="tabs" id="t-met" role="group" aria-label="Medida"><button type="button" class="btn" data-m="cum">Cumplimiento de cita (%)</button><button type="button" class="btn" data-m="n">Contenedores despachados</button></div>
+<div id="b-dim"></div></section>
+
+<section class="pg">
+<div class="card sec"><h2>Cumplimiento de cita por conductor</h2><p class="note" style="margin:0">Se muestran los conductores con el mínimo de OTs elegido.</p><div id="b-ch"></div></div>
+<div class="card sec"><h2>Almacén de retiro de vacío</h2>
+<div class="tabs" id="t-alm" role="group" aria-label="Medida del almacén"><button type="button" class="btn" data-m="est">Estadía promedio</button><button type="button" class="btn" data-m="cum">Probabilidad de cumplir la cita</button></div>
+<p class="note" style="margin:0" id="n-alm"></p><div id="b-alm"></div></div>
+</section>
+
+<section class="card sec"><h2>OTs del día por conductor: cumplimiento y probabilidad de cumplir la cita</h2>
+<p class="note" style="margin:0">La probabilidad combina el cumplimiento histórico del conductor con el ETA del GPS. Si la unidad ya llegó, es 100 % o 0 %. Si no hay ETA, se usa solo el historial del conductor. Es una estimación, no una garantía.</p>
+<div id="t-hoy"></div></section>
+
+<section class="card sec"><h2>Cumplimiento de cita por tracto y conductor</h2><p class="note" style="margin:0">Pares con al menos 2 OTs en el periodo.</p><div id="t-par"></div></section>
+
+<section class="card sec"><h2>Pedidos por despachar: llegada estimada a destino</h2>
+<p class="note" style="margin:0">Llegada estimada = ETA a planta (o la cita si no hay ETA) más los días de tránsito del puerto de destino. Los días de tránsito son <b>referenciales</b>; hay que confirmarlos con la naviera porque el API no los entrega.</p>
+<div id="t-dest"></div></section>
+</main>
+<script type="application/json" id="datos">__DATOS__</script>
+<script>/*__COMUN__*/</script>
+<script>(()=>{
+const T=window.TMS,$=id=>document.getElementById(id),D=JSON.parse($("datos").textContent);
+const ms=s=>Date.parse(s+":00Z"),NOW=ms(D.generado.replace(" ","T")),DAY=864e5;
+const cfg={per:30,tol:0,min:3,dim:"op",met:"cum",alm:"est"};
+const DIMS=[["op","Operador"],["nv","Naviera"],["pol","POL (terminal)"],["ds","Destino"],["tr","Transportista"],["cl","Cliente"]];
+const pct=(k,n)=>n?Math.round(1000*k/n)/10:0;
+const col=p=>p>=90?"var(--s5)":p>=75?"var(--s3)":"var(--bd)";
+function ev(r,tol){if(r.l)return ms(r.l)<=ms(r.c)+tol*6e4?1:0;if(r.st!=="FINALIZADA"&&ms(r.c)<NOW-120*6e4)return 0;return null}
+const base=()=>D.hist.filter(r=>ms(r.c)>=NOW-cfg.per*DAY&&ms(r.c)<=NOW);
+function agg(rows,key){const m=new Map();for(const r of rows){const k=key(r);if(!k)continue;let e=m.get(k);if(!e){e={k,n:0,ev:0,ok:0,disp:0};m.set(k,e)}e.n++;const v=ev(r,cfg.tol);if(v!==null){e.ev++;e.ok+=v}if(r.po)e.disp++}return[...m.values()]}
+function bars(el,items,fmt,mx,color){
+ if(!items.length){el.innerHTML='<p class="empty">Sin datos con estos filtros.</p>';return}
+ el.innerHTML=items.map(i=>`<div class="ib"><span title="${T.esc(i.k)}">${T.esc(i.k)}</span><span class="tr"><i style="width:${Math.max(1,100*i.v/mx)}%;background:${color?color(i.v):"var(--ac)"}"></i></span><b>${fmt(i)}</b></div>`).join("")}
+function kpis(rows){
+ const ev_=rows.map(r=>ev(r,cfg.tol)).filter(v=>v!==null),ok=ev_.filter(v=>v===1).length,p=pct(ok,ev_.length);
+ const tarde=rows.filter(r=>r.l&&ms(r.l)>ms(r.c)+cfg.tol*6e4).map(r=>(ms(r.l)-ms(r.c))/6e4),prom=tarde.length?Math.round(tarde.reduce((a,b)=>a+b,0)/tarde.length):0;
+ const est=rows.filter(r=>r.ai&&r.ao).map(r=>(ms(r.ao)-ms(r.ai))/6e4).filter(v=>v>0&&v<1440),e=est.length?Math.round(est.reduce((a,b)=>a+b,0)/est.length):0;
+ const K=(l,v,s,c)=>`<div class="card kpi${c?" "+c:""}"><p>${l}</p><b>${v}</b>${s?`<small>${s}</small>`:""}</div>`;
+ $("kp").innerHTML=K("Cumplimiento de cita general",p+" %",ok+" de "+ev_.length+" OTs evaluadas",p>=90?"s-ok":p>=75?"s-warn":"s-bad")+K("OTs en el periodo",rows.length,"")+K("Contenedores despachados",rows.filter(r=>r.po).length,"con salida de planta")+K("Retraso promedio",prom+" min",tarde.length+" OTs llegaron tarde")+K("Estadía en alm. vacío",e?(e/60).toFixed(1)+" h":"s/d",est.length+" OTs con ingreso y salida");
+ $("lead").textContent=`${rows.length} OTs con cita en los últimos ${cfg.per>=999?"todos los":cfg.per} días. Cumplimiento general ${p} %.`;
+}
+function dim(rows){
+ const a=agg(rows,r=>r[cfg.dim]).filter(e=>cfg.met==="n"?e.disp>0||e.n>=cfg.min:e.ev>=cfg.min);
+ if(cfg.met==="n"){const it=a.map(e=>({k:e.k,v:e.disp,n:e.n})).sort((x,y)=>y.v-x.v).slice(0,20);bars($("b-dim"),it,i=>`${i.v} <small>de ${i.n} OTs</small>`,Math.max(1,...it.map(i=>i.v)))}
+ else{const it=a.map(e=>({k:e.k,v:pct(e.ok,e.ev),n:e.ev})).sort((x,y)=>y.v-x.v||y.n-x.n).slice(0,20);bars($("b-dim"),it,i=>`${i.v} % <small>(${i.n})</small>`,100,col)}
+}
+function drv(rows){const it=agg(rows.filter(r=>r.ch),r=>r.ch).filter(e=>e.ev>=cfg.min).map(e=>({k:e.k,v:pct(e.ok,e.ev),n:e.ev})).sort((x,y)=>y.v-x.v||y.n-x.n).slice(0,25);bars($("b-ch"),it,i=>`${i.v} % <small>(${i.n})</small>`,100,col)}
+function alm(rows){
+ const a=agg(rows,r=>r.al);
+ if(cfg.alm==="est"){
+  const m=new Map();for(const r of rows){if(!r.al||!r.ai||!r.ao)continue;const v=(ms(r.ao)-ms(r.ai))/6e4;if(v<=0||v>=1440)continue;let e=m.get(r.al);if(!e){e={k:r.al,s:0,n:0};m.set(r.al,e)}e.s+=v;e.n++}
+  const it=[...m.values()].filter(e=>e.n>=cfg.min).map(e=>({k:e.k,v:Math.round(e.s/e.n),n:e.n})).sort((x,y)=>y.v-x.v);
+  $("n-alm").textContent="Minutos promedio entre el ingreso y la salida del almacén (se excluyen registros inconsistentes).";
+  bars($("b-alm"),it,i=>`${i.v} min <small>(${i.n})</small>`,Math.max(1,...it.map(i=>i.v)),null)}
+ else{const it=a.filter(e=>e.ev>=cfg.min).map(e=>({k:e.k,v:pct(e.ok,e.ev),n:e.ev})).sort((x,y)=>y.v-x.v);
+  $("n-alm").textContent="Porcentaje de OTs que cumplieron su cita según el almacén de retiro; es la probabilidad histórica de cumplir.";
+  bars($("b-alm"),it,i=>`${i.v} % <small>(${i.n})</small>`,100,col)}
+}
+function hoy(){
+ const rows=D.hist.filter(r=>ms(r.c)<NOW),all=agg(rows,r=>"x")[0]||{ok:1,ev:1},p0=all.ev?all.ok/all.ev:.7;
+ const dr=new Map(agg(rows,r=>r.ch).map(e=>[e.k,e]));
+ const out=D.hoy.map(r=>{
+  const e=r.ch&&dr.get(r.ch),pd=e&&e.ev?(e.ok+p0*5)/(e.ev+5):null,c=ms(r.c)+cfg.tol*6e4;let p=null,est,fuente="Historial";
+  if(r.l){p=ms(r.l)<=c?1:0;est=p?"Llegó a tiempo":"Llegó tarde";fuente="Hito de llegada"}
+  else if(c<NOW){p=0;est="Cita vencida sin llegada";fuente="Sin hito"}
+  else{est=r.eta?"En ruta":"Sin ETA";if(r.eta){const mg=(c-ms(r.eta))/6e4,pe=1/(1+Math.exp(-mg/30));p=pd==null?pe:.4*pd+.6*pe;fuente="ETA GPS + historial"}else p=pd}
+  return{r,p,e,est,fuente}}).sort((a,b)=>(a.p==null?2:a.p)-(b.p==null?2:b.p));
+ const cl=p=>p==null?"na":p>=.8?"hi":p>=.5?"md":"lo";
+ $("t-hoy").innerHTML=T.table(["Pedido","Cita","Conductor","Tracto","Estado","Cumpl. histórico del conductor","ETA","Probabilidad","Base"],out.map(o=>[o.r.p,o.r.c.slice(8,10)+"/"+o.r.c.slice(5,7)+" "+o.r.c.slice(11),o.r.ch||"Sin conductor",o.r.tc||"Sin unidad",o.est,o.e&&o.e.ev?`${pct(o.e.ok,o.e.ev)} % (${o.e.ev})`:"s/d",o.r.eta?o.r.eta.slice(8,10)+"/"+o.r.eta.slice(5,7)+" "+o.r.eta.slice(11):"s/d",{html:`<span class="pp ${cl(o.p)}">${o.p==null?"s/d":Math.round(o.p*100)+" %"}</span>`},o.fuente]),"No hay OTs vigentes para hoy y mañana.");
+}
+function par(rows){
+ const a=agg(rows.filter(r=>r.ch&&r.tc),r=>r.tc+" · "+r.ch).filter(e=>e.ev>=2).map(e=>({k:e.k,v:pct(e.ok,e.ev),n:e.ev})).sort((x,y)=>y.v-x.v||y.n-x.n).slice(0,40);
+ $("t-par").innerHTML=T.table(["Tracto · Conductor","OTs evaluadas","Cumplimiento"],a.map(i=>[i.k,i.n,{html:`<span class="pp ${i.v>=90?"hi":i.v>=75?"md":"lo"}">${i.v} %</span>`}]),"Sin pares con 2 o más OTs.");
+}
+function dest(){
+ const f=s=>s?s.slice(8,10)+"/"+s.slice(5,7)+" "+s.slice(11):"s/d";
+ const rows=D.hoy.filter(r=>!r.po).map(r=>{const b=r.eta||r.c,d=D.transito[r.ds];return{r,b,d,arr:d!=null?new Date(ms(b)+d*DAY):null}}).sort((a,b)=>(a.arr||1e15)-(b.arr||1e15));
+ $("t-dest").innerHTML=T.table(["Pedido","Operador","Cita","ETA a planta","Destino","Días de tránsito","Llegada estimada a destino"],rows.map(o=>[o.r.p,o.r.op,f(o.r.c),f(o.r.eta),o.r.ds,o.d!=null?o.d+" (ref.)":"sin dato",o.arr?o.arr.toISOString().slice(8,10)+"/"+o.arr.toISOString().slice(5,7)+"/"+o.arr.toISOString().slice(0,4):"s/d"]),"No hay pedidos por despachar.");
+}
+function render(){const rows=base();kpis(rows);dim(rows);drv(rows);alm(rows);par(rows);hoy();dest();
+ [...$("t-dim").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.d===cfg.dim));[...$("t-met").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===cfg.met));[...$("t-alm").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===cfg.alm))}
+$("t-dim").innerHTML=DIMS.map(d=>`<button type="button" class="btn" data-d="${d[0]}">${d[1]}</button>`).join("");
+$("t-dim").onclick=e=>{const b=e.target.closest("button");if(b){cfg.dim=b.dataset.d;render()}};
+$("t-met").onclick=e=>{const b=e.target.closest("button");if(b){cfg.met=b.dataset.m;render()}};
+$("t-alm").onclick=e=>{const b=e.target.closest("button");if(b){cfg.alm=b.dataset.m;render()}};
+$("f-per").onchange=e=>{cfg.per=+e.target.value;render()};$("f-tol").onchange=e=>{cfg.tol=+e.target.value;render()};$("f-min").onchange=e=>{cfg.min=+e.target.value;render()};
+$("gen").textContent=D.generado.slice(8,10)+"/"+D.generado.slice(5,7)+" "+D.generado.slice(11);
+render();
+})();</script>
+</body>
+</html>

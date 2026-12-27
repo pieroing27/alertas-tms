@@ -57,12 +57,12 @@ font();
 T.setVista=v=>{v=v==="resumen"?"resumen":"detalle";document.documentElement.dataset.vista=v;ls("tms_vista",v);$("v-r").setAttribute("aria-pressed",v==="resumen");$("v-d").setAttribute("aria-pressed",v==="detalle")};
 $("v-r").onclick=()=>T.setVista("resumen");$("v-d").onclick=()=>T.setVista("detalle");
 T.setVista(ls("tms_vista")==="resumen"?"resumen":"detalle");
-T.setEjec=v=>{v=v==="no"?"no":"si";document.documentElement.dataset.ejec=v;ls("tms_ejec",v);$("vx-s").setAttribute("aria-pressed",v==="si");$("vx-n").setAttribute("aria-pressed",v==="no")};
+T.setEjec=v=>{v=v==="no"?"no":"si";document.documentElement.dataset.ejec=v;ls("tms_ejec_v2",v);$("vx-s").setAttribute("aria-pressed",v==="si");$("vx-n").setAttribute("aria-pressed",v==="no")};
 $("vx-s").onclick=()=>T.setEjec("si");$("vx-n").onclick=()=>T.setEjec("no");
-T.setEjec(ls("tms_ejec")==="no"?"no":"si");
-const pagina=location.pathname.replace(/\/$/,"")==="/graficos"?"graficos":"index";
+T.setEjec(ls("tms_ejec_v2")==="si"?"si":"no");
+const pp_=location.pathname.replace(/\/$/,"");const pagina=pp_==="/graficos"?"graficos":pp_==="/indicadores"?"indicadores":"index";if(pagina==="indicadores"){$("v-r").parentNode.style.display="none"}
 $("rf").textContent="Actualizar ahora";
-$("rf").title="Consulta el API del TMS en este momento (puede tardar hasta 1 minuto). Máximo 5 por hora.";
+$("rf").title="Consulta el API del TMS en este momento (puede tardar hasta 1 minuto). Sin límite de actualizaciones.";
 $("rf").onclick=async()=>{
  const b=$("rf"),m=$("rfm");b.disabled=true;m.textContent="Consultando el API del TMS… puede tardar hasta 1 minuto.";
  try{
@@ -74,5 +74,5 @@ $("rf").onclick=async()=>{
   document.open();document.write(html);document.close();
  }catch(e){m.textContent="No se pudo actualizar. Revisa tu conexión e intenta de nuevo.";b.disabled=false}
 };
-try{const v=JSON.parse(sessionStorage.getItem("tms_live")||"null");if(v&&Date.now()-v.t<30000){const d=new Date(Date.now()-18e6),hh=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0");const m=$("rfm");m.textContent=`Actualizado en vivo a las ${hh}. Quedan ${v.q} de ${v.l} esta hora.`;sessionStorage.removeItem("tms_live")}}catch(e){}
+try{const v=JSON.parse(sessionStorage.getItem("tms_live")||"null");if(v&&Date.now()-v.t<30000){const d=new Date(Date.now()-18e6),hh=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0");const m=$("rfm");m.textContent=`Actualizado en vivo a las ${hh}.`;sessionStorage.removeItem("tms_live")}}catch(e){}
 })();

@@ -1,1 +1,1 @@
-{"rewrites":[{"source":"/","destination":"/api/view?p=alertas"},{"source":"/graficos","destination":"/api/view?p=graficos"}],"functions":{"api/refresh.py":{"maxDuration":120}}}
+{"rewrites":[{"source":"/","destination":"/api/view?p=alertas"},{"source":"/graficos","destination":"/api/view?p=graficos"},{"source":"/indicadores","destination":"/api/view?p=indicadores"}],"functions":{"api/refresh.py":{"maxDuration":120}}}

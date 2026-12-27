@@ -215,7 +215,7 @@ def modo_hora():
   "🔴 NO LLEGÓ A SU CITA", "🟠 RIESGO DE CITA", "⛔ DETENIDA FUERA DE GEOCERCA", "📡 SIN RETRANSMISIÓN",
   "🏭 EN ALM. VACÍO SIN SALIDA", "🚪 SALIDA DE ALM. VACÍO NO MARCADA", "⚠️ VALIDAR POSIBLE SALIDA FALSA",
   "📄 SALIÓ DEL ALM. VACÍO SIN EIR", "🚢 SALIÓ DE PLANTA SIN CITA PUERTO", "📦 SALIÓ DEL ALM. VACÍO SIN CONTENEDOR",
-  "🚨 EN PISCO SIN CONTENEDOR", "📝 OT SIN UNIDAD / CONDUCTOR", "🕕 LLEGADA TARDÍA (ETA > 18:00)"])
+  "🚨 EN PISCO SIN CONTENEDOR", "📝 OT SIN UNIDAD / CONDUCTOR", "🚛 PLACA DUPLICADA", "🕕 LLEGADA TARDÍA (ETA > 18:00)"])
  for o in vigentes:
   cita = fecha(o.get("FHPosicionInicial"))
   hi = hitos(o)
@@ -299,6 +299,20 @@ def modo_hora():
    vel = t.get("LastVel")
    vtxt = f"{vel:.0f} km/h" if isinstance(vel, (int, float)) else "s/d"
    grupos["🕕 LLEGADA TARDÍA (ETA > 18:00)"].append(f"{base} · ETA {eta:%d/%m %H:%M} · vel {vtxt}")
+ usos = {}
+ for o in vigentes:
+  for campo, rol in (("D_Vehiculo1", "tracto"), ("D_Vehiculo2", "remolque")):
+   pl = (o.get(campo) or "").strip().upper()
+   if pl:
+    usos.setdefault((pl, rol), []).append(o)
+ for (pl, rol), lst in usos.items():
+  if len(lst) < 2:
+   continue
+  for o in lst:
+   cita = fecha(o.get("FHPosicionInicial"))
+   otros = ", ".join(f"{esc(x.get('SerieNumero'))} ({fecha(x.get('FHPosicionInicial')):%d/%m %H:%M})" for x in lst if x is not o)
+   grupos["🚛 PLACA DUPLICADA"].append(
+    f"<b>{esc(o.get('SerieNumero'))}</b> · {opl_corto(o.get('D_OPL'))} · {esc(o.get('D_Vehiculo1') or 'sin placa')} · cita {cita:%d/%m %H:%M} · BK {esc(o.get('NBooking') or '-')} · {rol} {esc(pl)} repetido en {len(lst)} OTs vigentes, también en {otros}")
  total = sum(len(v) for v in grupos.values())
  print(f"OTs vigentes: {len(vigentes)} | alertas: {total}")
 def tg_api(metodo, **params):

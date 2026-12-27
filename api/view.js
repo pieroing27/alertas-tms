@@ -13,7 +13,7 @@ module.exports = async (req, res) => {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     return res.end(LOGIN);
   }
-  const p = req.query.p === "graficos" ? "graficos" : "index";
+  const p = ["graficos", "indicadores"].includes(req.query.p) ? req.query.p : "index";
   try {
     const r = await fetch(`https://raw.githubusercontent.com/pieroing27/alertas-tms/main/${p}.enc?ts=${Date.now()}`, { cache: "no-store" });
     if (!r.ok) throw new Error("origen " + r.status);

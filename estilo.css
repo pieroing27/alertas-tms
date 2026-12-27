@@ -6,7 +6,7 @@
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips .btn{min-height:36px;padding:4px 12px}.btn[aria-pressed=true]{background:var(--ab);color:var(--ac);border-color:var(--ac)}.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
 .etam{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.etam input{font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid var(--ln);border-radius:6px;background:var(--sg);color:var(--ik);min-height:34px;width:auto}.etam .btn{min-height:34px;padding:3px 10px;font-size:12.5px}
 [data-ejec=no] .solo-ejec{display:none!important}[data-ejec=si] .solo-clas{display:none!important}
-.ejecgrp{display:none}html[data-tiene-ejec] .ctlbar .ejecgrp{display:inline-flex}
+.ctlbar .ejecgrp{display:none}html[data-tiene-ejec] .ctlbar .ejecgrp{display:inline-flex}
 .ban{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 18px;border-left:6px solid var(--ok);font-weight:600}.ban.s-warn{border-left-color:var(--wn)}.ban.s-bad{border-left-color:var(--bd)}.ban small{color:var(--mu);font-weight:500}
 .ejk{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 .kpi.s-ok:before{background:var(--s5)}.kpi.s-warn:before{background:var(--s3)}.kpi.s-bad:before{background:var(--bd)}

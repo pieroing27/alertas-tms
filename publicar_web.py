@@ -46,7 +46,7 @@ HTML = r"""<!DOCTYPE html>
 <body>
 <header class="top"><div>
 <span class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#5b8fa8"/><path d="M16 7 5 26h22zM16 14v6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg><span>TMS UVA<small>Alertas operativas</small></span></span>
-<nav aria-label="Secciones"><a href="/" aria-current="page">Alertas</a><a href="/graficos">Gráficos</a></nav>
+<nav aria-label="Secciones"><a href="/" aria-current="page">Alertas</a><a href="/graficos">Gráficos</a><a href="/indicadores">Indicadores</a></nav>
 </div></header>
 <main>
 <section>
@@ -173,7 +173,7 @@ function renderRes(){
 
 /* ejecutiva: kpis, severidad, tendencia */
 document.documentElement.dataset.tieneEjec="1";
-const SEV=t=>{t=String(t).toUpperCase();return/NO LLEG|RIESGO DE CITA|EN PISCO SIN CONTENEDOR/.test(t)?0:/VAC.O SIN EIR|VAC.O SIN CONTENEDOR|SIN UNIDAD/.test(t)?2:1};
+const SEV=t=>{t=String(t).toUpperCase();return/NO LLEG|RIESGO DE CITA|EN PISCO SIN CONTENEDOR|PLACA DUPLICADA/.test(t)?0:/VAC.O SIN EIR|VAC.O SIN CONTENEDOR|SIN UNIDAD/.test(t)?2:1};
 const SN=["Crítico","Atención","Informativo"],SC=["var(--bd)","var(--s3)","var(--s1)"];
 const sevCnt=l=>{const r=[0,0,0];for(const a of l)r[SEV(a.tipo)]++;return r};
 const ex=document.createElement("section");ex.id="ejec";ex.className="solo-ejec";ex.style.cssText="display:grid;gap:12px";
