@@ -42,7 +42,7 @@
 <section class="card sec"><h2>Pedidos por despachar: llegada estimada a destino</h2>
 <p class="note" style="margin:0">Llegada estimada = ETA a planta (o la cita si no hay ETA) más los días de tránsito del puerto de destino. Los días de tránsito son <b>referenciales</b>; hay que confirmarlos con la naviera porque el API no los entrega.</p>
 <div id="t-dest"></div></section>
-<section><p class="eye">Indicadores generales</p><h2 style="margin:0">Todo el historial desde octubre hasta hoy</h2></section>
+<section><p class="eye">Indicadores generales</p><h2 style="margin:0">Todo el historial disponible hasta hoy</h2></section>
 <section class="card sec">
 <h2>Filtros</h2>
 <div class="filt ctl" role="group" aria-label="Filtros">
@@ -91,7 +91,7 @@ function kpis(rows){
  const est=rows.filter(r=>r.ai&&r.ao).map(r=>(ms(r.ao)-ms(r.ai))/6e4).filter(v=>v>0&&v<1440),e=est.length?Math.round(est.reduce((a,b)=>a+b,0)/est.length):0;
  const K=(l,v,s,c)=>`<div class="card kpi${c?" "+c:""}"><p>${l}</p><b>${v}</b>${s?`<small>${s}</small>`:""}</div>`;
  $("kp").innerHTML=K("Cumplimiento de cita general",p+" %",ok+" de "+ev_.length+" OTs evaluadas",p>=90?"s-ok":p>=75?"s-warn":"s-bad")+K("OTs en el periodo",rows.length,"")+K("Contenedores despachados",rows.filter(r=>r.po).length,"con salida de planta")+K("Retraso promedio",prom+" min",tarde.length+" OTs llegaron tarde")+K("Estadía en alm. vacío",e?(e/60).toFixed(1)+" h":"s/d",est.length+" OTs con ingreso y salida");
- $("lead").textContent=`${rows.length} OTs con cita ${cfg.per>=999?"desde el 01/10/2026 hasta hoy":"en los últimos "+cfg.per+" días"}. Cumplimiento general ${p} %.`;
+ $("lead").textContent=`${rows.length} OTs con cita ${cfg.per>=999?"desde el "+(m0=>m0.slice(8,10)+"/"+m0.slice(5,7)+"/"+m0.slice(0,4))(D.hist.reduce((a,r)=>r.c<a?r.c:a,"9999"))+" hasta hoy":"en los últimos "+cfg.per+" días"}. Cumplimiento general ${p} %.`;
 }
 function dim(rows){
  const a=agg(rows,r=>r[cfg.dim]).filter(e=>cfg.met==="n"?e.disp>0||e.n>=cfg.min:e.ev>=cfg.min);
