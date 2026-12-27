@@ -160,6 +160,7 @@ $("t-alm").onclick=e=>{const b=e.target.closest("button");if(b){cfg.alm=b.datase
 $("f-per").onchange=e=>{cfg.per=+e.target.value;render()};$("f-tol").onchange=e=>{cfg.tol=+e.target.value;render()};$("f-min").onchange=e=>{cfg.min=+e.target.value;render()};
 $("gen").textContent=D.generado.slice(8,10)+"/"+D.generado.slice(5,7)+" "+D.generado.slice(11);
 render();
+{const mn=document.querySelector("main");T.layout(mn,"indicadores",e=>e===mn.firstElementChild)}
 })();</script>
 </body>
 </html>

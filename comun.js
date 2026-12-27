@@ -89,7 +89,7 @@ T.layout=(cont,key,skip)=>{
  all.forEach(w=>{
   const tb=document.createElement("div");tb.className="wtb";
   tb.innerHTML='<button type="button" class="wgrip" title="Arrastra para mover (o mantén presionado el título)" aria-label="Mover">⠿</button><button type="button" class="whide" title="Ocultar este gráfico" aria-label="Ocultar">✕</button>';
-  w.append(tb);
+  w.append(tb);w._tb=tb;new MutationObserver(()=>{if(w._tb.parentNode!==w)w.append(w._tb)}).observe(w,{childList:true});
   tb.querySelector(".whide").onclick=()=>{w.hidden=true;save();panel()};
   tb.querySelector(".wgrip").addEventListener("pointerdown",ev=>{ev.preventDefault();begin(w,ev)});
   w.addEventListener("pointerdown",ev=>{

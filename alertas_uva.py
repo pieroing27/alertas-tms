@@ -197,6 +197,31 @@ def alerta_eir(o, t, hi):
  else:
   desde = "salió del alm. vacío (sin hito de salida)"
  return f"{desde} · sin registro de EIR"
+HITOS8 = ["ingreso alm. vacío", "salida alm. vacío", "ingreso garita", "salida garita", "ingreso packing", "salida packing", "ingreso puerto", "salida puerto"]
+def hitos8(o, hi):
+ pts = o.get("RPoints") or []
+ if isinstance(pts, str):
+  try:
+   pts = json.loads(pts)
+  except Exception:
+   pts = []
+ alm = (o.get("D_AlmacenRetiro") or "").strip().upper()
+ r = [0] * 8
+ ref = hi["pack_out"] or hi["garita"]
+ for p in pts:
+  g = (p.get("Geofence") or "").strip().upper()
+  t1, t2 = unix(p.get("tin1")), unix(p.get("tin2"))
+  if alm and g == alm:
+   r[0] |= int(bool(t1)); r[1] |= int(bool(t2))
+  elif "GARITA" in g and "SALIDA" not in g:
+   r[2] |= int(bool(t1)); r[3] |= int(bool(t2))
+  elif "PACKING" in g and "SALIDA" not in g:
+   r[4] |= int(bool(t1)); r[5] |= int(bool(t2))
+  elif "SALIDA" in g and "PACKING" in g:
+   r[5] |= int(bool(t1))
+  elif any(k in g for k in PUERTOS) and t1 and (ref is None or t1 >= ref):
+   r[6] = 1; r[7] |= int(bool(t2))
+ return r
 def modo_hora():
  hoy = AHORA.date()
  ots = descargar_ots((hoy - dt.timedelta(days=2)).isoformat(), (hoy + dt.timedelta(days=2)).isoformat())
@@ -213,7 +238,7 @@ def modo_hora():
   vigentes.append(o)
  grupos = collections.OrderedDict((k, []) for k in [
   "🔴 NO LLEGÓ A SU CITA", "🟠 RIESGO DE CITA", "⛔ DETENIDA FUERA DE GEOCERCA", "📡 SIN RETRANSMISIÓN",
-  "🏭 EN ALM. VACÍO SIN SALIDA", "🚪 SALIDA DE ALM. VACÍO NO MARCADA", "⚠️ VALIDAR POSIBLE SALIDA FALSA",
+  "🏭 EN ALM. VACÍO SIN SALIDA", "🚪 SALIDA DE ALM. VACÍO NO MARCADA", "🧭 HITO NO MARCADO", "⚠️ VALIDAR POSIBLE SALIDA FALSA",
   "📄 SALIÓ DEL ALM. VACÍO SIN EIR", "🚢 SALIÓ DE PLANTA SIN CITA PUERTO", "📦 SALIÓ DEL ALM. VACÍO SIN CONTENEDOR",
   "🚨 EN PISCO SIN CONTENEDOR", "📝 OT SIN UNIDAD / CONDUCTOR", "🚛 PLACA DUPLICADA", "🕕 LLEGADA TARDÍA (ETA > 18:00)"])
  for o in vigentes:
@@ -273,6 +298,13 @@ def modo_hora():
     extra = f" · el GPS aún la ubica en el depósito ({gps_txt})" if volvio else f" · {gps_txt}"
     grupos["⚠️ VALIDAR POSIBLE SALIDA FALSA"].append(
      f"{base} · ingresó {hi['alm_in']:%H:%M}, salida {hi['alm_out']:%H:%M} · {det_txt}{extra}")
+  h8v = hitos8(o, hi)
+  ult = max((i for i in range(8) if h8v[i]), default=-1)
+  faltan = [HITOS8[i] for i in range(ult) if not h8v[i]]
+  if hi["alm_in"] and not hi["alm_out"] and (posterior or dentro_alm is False):
+   faltan = [x for x in faltan if x != "salida alm. vacío"]
+  if faltan:
+   grupos["🧭 HITO NO MARCADO"].append(f"{base} · ya registró {HITOS8[ult]} · no marcó: {', '.join(faltan)}")
   txt = alerta_eir(o, t, hi)
   if txt:
    grupos["📄 SALIÓ DEL ALM. VACÍO SIN EIR"].append(f"{base} · {txt}")
