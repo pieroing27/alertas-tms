@@ -78,7 +78,7 @@ HTML = r"""<!DOCTYPE html>
 <div class="card"><h2>Alertas por tipo</h2><p class="note">Toca una barra para filtrar la lista.</p><div class="bars" id="bt"></div></div>
 <div class="card"><h2>Alertas por operador</h2><p class="note">Toca una barra para filtrar la lista.</p><div class="bars" id="bo"></div></div>
 </section>
-<section class="card">
+<section class="card solo-clas">
 <h2>Alertas por corrida (últimas 48 h)</h2>
 <p class="note">Cantidad de alertas de cada corrida para el día elegido. Toca una barra para ver esa corrida.</p>
 <div class="bars hist" id="bh"></div>
@@ -170,7 +170,57 @@ function renderRes(){
  for(const o of ots){const s=segs[Math.max(0,ETAPAS.indexOf(o.etapa))];s.n++;s.rows.push(o)}
  T.donut($("r-etapa"),segs,ots.length,s=>{pan.innerHTML=`<section class="card sec"><h2>OTs en etapa: ${T.esc(s.k)} (${s.rows.length})</h2>`+T.table(["Pedido","BK","Operador","Tracto","Cita","Alertas","Mapa"],s.rows.map(o=>[o.pedido,o.bk||"—",o.operador,o.tracto||"—",o.cita,o.alertas,mapa(o)]),"Sin OTs.")+'<button class="btn" id="r-x" type="button" style="align-self:flex-start">Cerrar detalle</button></section>';$("r-x").onclick=()=>{pan.innerHTML=""}});
 }
-function all(){pan.innerHTML="";renderRes();renderEta()}
+
+/* ejecutiva: kpis, severidad, tendencia */
+document.documentElement.dataset.tieneEjec="1";
+const SEV=t=>{t=String(t).toUpperCase();return/NO LLEG|RIESGO DE CITA|EN PISCO SIN CONTENEDOR/.test(t)?0:/VAC.O SIN EIR|VAC.O SIN CONTENEDOR|SIN UNIDAD/.test(t)?2:1};
+const SN=["Crítico","Atención","Informativo"],SC=["var(--bd)","var(--s3)","var(--s1)"];
+const sevCnt=l=>{const r=[0,0,0];for(const a of l)r[SEV(a.tipo)]++;return r};
+const ex=document.createElement("section");ex.id="ejec";ex.className="solo-ejec";ex.style.cssText="display:grid;gap:12px";
+document.querySelector(".kpis").classList.add("solo-clas");document.querySelector(".kpis").before(ex);
+const stat=(v,w,b)=>v>=b?"s-bad":v>=w?"s-warn":"s-ok";
+const dlt=(n,p,txt)=>{if(p==null)return'<span class="dl">sin corrida previa</span>';const d=n-p;return`<span class="dl ${d>0?"up":d<0?"dn":""}">${d>0?"▲ +"+d:d<0?"▼ "+d:"= sin cambio"} vs corrida previa</span>`};
+function met(i){const c=data[i];if(!c)return null;const d=$("fd").value,f=a=>d==="todos"||dayOf(c,a)===d,al=(c.alertas||[]).filter(f),ots=(c.ots||[]).filter(f),s=sevCnt(al);
+ return{cr:s[0],at:s[1],tot:al.length,ots:ots.length,con:ots.filter(o=>+o.alertas>0).length,gps:al.filter(a=>/RETRANSMISI/i.test(a.tipo)).length,tar:al.filter(a=>/LLEGADA TARD/i.test(a.tipo)).length}}
+function renderEjec(){
+ const i=Math.min(Math.max(0,+$("fr").value||0),data.length-1),m=met(i);if(!m)return;const p=i>0?met(i-1):null;
+ const st=m.cr>=4?"s-bad":(m.cr>=1||m.at>=6)?"s-warn":"s-ok",tx={"s-ok":"Normal","s-warn":"Atención","s-bad":"Crítico"}[st];
+ const pc=m.ots?Math.round(100*m.con/m.ots):0;
+ const K=(l,v,cl,d,sub)=>`<div class="card kpi ${cl}"><p>${l}</p><b>${v}</b>${d}${sub?`<small>${sub}</small>`:""}</div>`;
+ ex.innerHTML=`<div class="card ban ${st}"><span>Estado operativo: ${tx}</span><small>${m.cr} crítica${m.cr===1?"":"s"} · ${m.at} de atención · corrida ${data[i].hora.slice(8,10)}/${data[i].hora.slice(5,7)} ${data[i].hora.slice(11,16)}</small></div><div class="ejk">`+
+ K("Alertas críticas",m.cr,stat(m.cr,1,4),dlt(m.cr,p&&p.cr))+K("Alertas totales",m.tot,"",dlt(m.tot,p&&p.tot))+
+ K("OTs con alerta",pc+"%",pc>=50?"s-bad":pc>=25?"s-warn":"s-ok",dlt(m.con,p&&p.con),m.con+" de "+m.ots+" OTs")+
+ K("Sin retransmisión GPS",m.gps,stat(m.gps,1,4),dlt(m.gps,p&&p.gps))+K("Llegadas tardías (ETA>18:00)",m.tar,"",dlt(m.tar,p&&p.tar))+"</div>";
+}
+const pr=document.createElement("section");pr.id="prio";pr.className="card sec solo-ejec";$("ta").closest("section").before(pr);
+function renderPrio(){
+ const{al}=cur(),s=sevCnt(al),top=al.filter(a=>SEV(a.tipo)===0),usar=top.length?top:al.filter(a=>SEV(a.tipo)===1);
+ pr.innerHTML='<h2>Prioridad de atención</h2><div class="sev3">'+SN.map((n,k)=>`<div class="card" style="border-top:4px solid ${SC[k]}"><b>${s[k]}</b>${n}</div>`).join("")+`</div><p class="note" style="margin:0">${top.length?"Alertas críticas a atender primero.":"No hay alertas críticas; se muestran las de atención."}</p>`+
+ T.table(["Severidad","Tipo","Pedido","Operador","Tracto","Cita","Detalle","Mapa"],usar.slice(0,15).map(a=>[{html:`<span class="chip ${SEV(a.tipo)===0?"b":SEV(a.tipo)===1?"w":""}">${SN[SEV(a.tipo)]}</span>`},a.tipo,a.pedido,a.operador,a.tracto||"—",a.cita,a.detalle,mapa(a)]),"Sin alertas.")+(usar.length>15?`<p class="note" style="margin:0">Se muestran 15 de ${usar.length}; el resto está en el detalle.</p>`:"");
+}
+function recolor(){for(const tr of document.querySelectorAll("#ta tbody tr")){const ch=tr.querySelector(".chip");if(!ch)continue;const k=SEV(ch.textContent);ch.classList.remove("b","w");if(k===0)ch.classList.add("b");else if(k===1)ch.classList.add("w")}}
+new MutationObserver(recolor).observe($("ta"),{childList:true,subtree:true});recolor();
+const rs=document.createElement("div");rs.className="card";rs.innerHTML='<h2>Alertas por severidad</h2><p class="note">Toca un sector para ver su lista.</p><div class="don" id="r-sev"></div>';$("r-etapa").closest(".card").after(rs);
+function renderSev(){const{al}=cur(),s=sevCnt(al);T.donut($("r-sev"),SN.map((k,j)=>({k,n:s[j],c:SC[j],j})),al.length,g=>{const rows=al.filter(a=>SEV(a.tipo)===g.j);pan.innerHTML=`<section class="card sec"><h2>Alertas ${g.k.toLowerCase()}s (${rows.length})</h2>`+T.table(["Tipo","Pedido","Operador","Tracto","Cita","Detalle","Mapa"],rows.map(a=>[a.tipo,a.pedido,a.operador,a.tracto||"—",a.cita,a.detalle,mapa(a)]),"Sin alertas.")+'<button class="btn" id="r-x" type="button" style="align-self:flex-start">Cerrar detalle</button></section>';$("r-x").onclick=()=>{pan.innerHTML=""}})}
+const tr=document.createElement("section");tr.id="trend";tr.className="card sec trend solo-ejec";pr.after(tr);
+function renderTrend(){
+ const i0=Math.max(0,+$("fr").value||0),N=data.length,cut=new Date(data[N-1].hora.replace(" ","T")+"Z").getTime()-48*36e5,idx=[];
+ for(let k=0;k<N;k++){if(new Date(data[k].hora.replace(" ","T")+"Z").getTime()>=cut)idx.push(k)}
+ const ms=idx.map(met),mx=Math.max(4,...ms.map(m=>m.cr+m.at+(m.tot-m.cr-m.at))),W=900,H=220,L=34,B=26,bw=(W-L)/Math.max(1,idx.length),NS="http://www.w3.org/2000/svg";
+ let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Alertas por corrida, últimas 48 horas">`;
+ for(let t=0;t<=4;t++){const y=10+(H-B-10)*(1-t/4);g+=`<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--ln)"/><text x="${L-6}" y="${y+4}" text-anchor="end">${Math.round(mx*t/4)}</text>`}
+ const stepL=Math.ceil(idx.length/10);
+ idx.forEach((k,j)=>{const m=ms[j],inf=m.tot-m.cr-m.at,x=L+j*bw,h=v=>(H-B-10)*v/mx;let y=H-B;const sel=k===i0;
+  g+=`<g class="bar" data-k="${k}" tabindex="0" role="button"><title>${data[k].hora.slice(8,10)}/${data[k].hora.slice(5,7)} ${data[k].hora.slice(11,16)} · ${m.cr} críticas, ${m.at} atención, ${inf} informativas</title><rect x="${x}" y="10" width="${bw}" height="${H-B-10}" fill="transparent"/>`;
+  [[m.cr,SC[0]],[m.at,SC[1]],[inf,SC[2]]].forEach(([v,c])=>{if(v>0){y-=h(v);g+=`<rect x="${x+1}" y="${y}" width="${Math.max(1,bw-2)}" height="${h(v)}" fill="${c}"${sel?' class="sel"':""}/>`}});
+  g+=`</g>`;if(j%stepL===0)g+=`<text x="${x}" y="${H-8}">${data[k].hora.slice(11,16)}</text>`});
+ g+="</svg>";
+ tr.innerHTML=`<h2>Tendencia de alertas (últimas 48 h)</h2><p class="note" style="margin:0">Alertas por corrida: <b style="color:var(--bd)">■</b> crítico <b style="color:var(--s3)">■</b> atención <b style="color:var(--s1)">■</b> informativo. Toca una barra para ver esa corrida.</p>`+g;
+}
+tr.addEventListener("click",ev=>{const b=ev.target.closest(".bar");if(!b)return;$("fr").value=b.dataset.k;$("fr").dispatchEvent(new Event("change"))});
+tr.addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.target.closest&&ev.target.closest(".bar")){ev.preventDefault();ev.target.closest(".bar").dispatchEvent(new Event("click",{bubbles:true}))}});
+$("fd").addEventListener("change",()=>{renderEjec();renderPrio();renderSev();renderTrend()});
+function all(){pan.innerHTML="";renderRes();renderEta();renderEjec();renderPrio();renderSev();renderTrend();recolor()}
 new MutationObserver(all).observe($("nr"),{childList:true});
 ["bt","bo","bh","ta","to"].forEach(id=>{const e=$(id).closest("section");e&&e.classList.add("solo-det")});
 all();

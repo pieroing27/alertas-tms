@@ -43,7 +43,7 @@ T.donut=(el,segs,center,fn)=>{
 const top=document.querySelector(".top div"),nav=top&&top.querySelector("nav");
 if(!top)return;
 const bar=document.createElement("span");bar.className="ctlbar";
-bar.innerHTML='<span class="grp" role="group" aria-label="Tamaño de letra"><button type="button" id="fs-m" aria-label="Reducir tamaño de letra">A−</button><button type="button" id="fs-r" aria-label="Tamaño de letra normal">A</button><button type="button" id="fs-p" aria-label="Aumentar tamaño de letra">A+</button></span><span class="grp" role="group" aria-label="Tipo de vista"><button type="button" id="v-r">Resumen</button><button type="button" id="v-d">Detalle</button></span><button type="button" id="rf" class="rfb" title="Vuelve a cargar los datos ya publicados. No ejecuta la consulta al API. Máximo 5 por hora.">Recargar datos</button><span class="rfm" id="rfm" role="status"></span>';
+bar.innerHTML='<span class="grp" role="group" aria-label="Tamaño de letra"><button type="button" id="fs-m" aria-label="Reducir tamaño de letra">A−</button><button type="button" id="fs-r" aria-label="Tamaño de letra normal">A</button><button type="button" id="fs-p" aria-label="Aumentar tamaño de letra">A+</button></span><span class="grp ejecgrp" role="group" aria-label="Diseño"><button type="button" id="vx-s">Ejecutiva</button><button type="button" id="vx-n">Clásica</button></span><span class="grp" role="group" aria-label="Tipo de vista"><button type="button" id="v-r">Resumen</button><button type="button" id="v-d">Detalle</button></span><button type="button" id="rf" class="rfb" title="Vuelve a cargar los datos ya publicados. No ejecuta la consulta al API. Máximo 5 por hora.">Recargar datos</button><span class="rfm" id="rfm" role="status"></span>';
 top.insertBefore(bar,nav);
 if(location.protocol==="https:"){const o=document.createElement("a");o.href="/api/logout";o.textContent="Salir";o.className="salir";o.style.cssText="color:#fff;opacity:.85;font-size:12.5px;font-weight:600;text-decoration:none;padding:6px 10px;border:1px solid #ffffff59;border-radius:6px";bar.append(o)}
 const $=id=>document.getElementById(id);
@@ -57,6 +57,9 @@ font();
 T.setVista=v=>{v=v==="resumen"?"resumen":"detalle";document.documentElement.dataset.vista=v;ls("tms_vista",v);$("v-r").setAttribute("aria-pressed",v==="resumen");$("v-d").setAttribute("aria-pressed",v==="detalle")};
 $("v-r").onclick=()=>T.setVista("resumen");$("v-d").onclick=()=>T.setVista("detalle");
 T.setVista(ls("tms_vista")==="resumen"?"resumen":"detalle");
+T.setEjec=v=>{v=v==="no"?"no":"si";document.documentElement.dataset.ejec=v;ls("tms_ejec",v);$("vx-s").setAttribute("aria-pressed",v==="si");$("vx-n").setAttribute("aria-pressed",v==="no")};
+$("vx-s").onclick=()=>T.setEjec("si");$("vx-n").onclick=()=>T.setEjec("no");
+T.setEjec(ls("tms_ejec")==="no"?"no":"si");
 const pagina=location.pathname.replace(/\/$/,"")==="/graficos"?"graficos":"index";
 $("rf").textContent="Actualizar ahora";
 $("rf").title="Consulta el API del TMS en este momento (puede tardar hasta 1 minuto). Máximo 5 por hora.";

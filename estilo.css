@@ -5,3 +5,12 @@
 .don{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;min-height:200px}.don svg{width:100%;max-width:190px;height:auto}.leg{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:5px;font-size:13px}.leg li{display:flex;align-items:center;gap:8px;padding:2px 4px;border-radius:4px}.leg i{width:10px;height:10px;border-radius:3px;flex:none}.leg span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.leg b{font-variant-numeric:tabular-nums;font-weight:600}.clk{cursor:pointer}.leg li.clk:hover{background:var(--sg)}.don path:hover{opacity:.8}.don path:focus-visible,.leg li:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips .btn{min-height:36px;padding:4px 12px}.btn[aria-pressed=true]{background:var(--ab);color:var(--ac);border-color:var(--ac)}.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
 .etam{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.etam input{font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid var(--ln);border-radius:6px;background:var(--sg);color:var(--ik);min-height:34px;width:auto}.etam .btn{min-height:34px;padding:3px 10px;font-size:12.5px}
+[data-ejec=no] .solo-ejec{display:none!important}[data-ejec=si] .solo-clas{display:none!important}
+.ejecgrp{display:none}html[data-tiene-ejec] .ctlbar .ejecgrp{display:inline-flex}
+.ban{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 18px;border-left:6px solid var(--ok);font-weight:600}.ban.s-warn{border-left-color:var(--wn)}.ban.s-bad{border-left-color:var(--bd)}.ban small{color:var(--mu);font-weight:500}
+.ejk{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi.s-ok:before{background:var(--s5)}.kpi.s-warn:before{background:var(--s3)}.kpi.s-bad:before{background:var(--bd)}
+.kpi.s-bad b{color:var(--bd)}.kpi.s-warn b{color:var(--wn)}
+.dl{font-size:12px;font-weight:600;color:var(--mu)}.dl.up{color:var(--bd)}.dl.dn{color:var(--s5)}
+.sev3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.sev3 .card{text-align:center;padding:12px}.sev3 b{display:block;font-size:26px}
+.trend svg{width:100%;height:auto;display:block}.trend text{fill:var(--mu);font:11px system-ui,sans-serif}.trend .bar{cursor:pointer}.trend .sel{stroke:var(--ik);stroke-width:2px}
