@@ -6,7 +6,7 @@ import cifrar
 
 RAW_HIST = "https://raw.githubusercontent.com/pieroing27/alertas-tms/main/historial.enc"
 DIAS_NUEVOS = int(os.environ.get("TMS_DIAS", "3"))
-RETENER_DIAS = 90
+DESDE = "2026-10-01"  # el historial se conserva desde octubre
 # Dias de transito maritimo REFERENCIALES por puerto de destino (supuesto, editar con datos reales)
 TRANSITO = {"LONG BEACH": 24, "PHILADELPHIA": 20, "GLOUCESTER": 20, "ALGECIRAS": 24, "MANZANILLO": 12,
             "ROTTERDAM": 28, "VALENCIA": 26, "NEW YORK": 20, "HOUSTON": 18, "SHANGHAI": 38}
@@ -53,7 +53,7 @@ for o in ots:
  r = slim(o)
  if r:
   hist[r["id"]] = r
-lim = (hoy - dt.timedelta(days=RETENER_DIAS)).isoformat()
+lim = DESDE
 hist = {k: v for k, v in hist.items() if v["c"][:10] >= lim}
 tmp = os.path.join(tempfile.gettempdir(), "historial.json")
 json.dump(list(hist.values()), open(tmp, "w"), ensure_ascii=False, separators=(",", ":"))

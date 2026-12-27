@@ -33,7 +33,7 @@
 <section class="card sec">
 <h2>Filtros</h2>
 <div class="filt ctl" role="group" aria-label="Filtros">
-<label>Periodo (por fecha de cita)<select id="f-per"><option value="7">Últimos 7 días</option><option value="14">Últimos 14 días</option><option value="30" selected>Últimos 30 días</option><option value="999">Todo el historial</option></select></label>
+<label>Periodo (por fecha de cita)<select id="f-per"><option value="7">Últimos 7 días</option><option value="14">Últimos 14 días</option><option value="30">Últimos 30 días</option><option value="999" selected>Desde octubre hasta hoy</option></select></label>
 <label>Tolerancia de la cita<select id="f-tol"><option value="0" selected>Sin tolerancia</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label>
 <label>Mínimo de OTs por barra<select id="f-min"><option value="1">1</option><option value="3" selected>3</option><option value="5">5</option><option value="10">10</option></select></label>
 </div>
@@ -68,7 +68,7 @@
 <script>(()=>{
 const T=window.TMS,$=id=>document.getElementById(id),D=JSON.parse($("datos").textContent);
 const ms=s=>Date.parse(s+":00Z"),NOW=ms(D.generado.replace(" ","T")),DAY=864e5;
-const cfg={per:30,tol:0,min:3,dim:"op",met:"cum",alm:"est"};
+const cfg={per:999,tol:0,min:3,dim:"op",met:"cum",alm:"est"};
 const DIMS=[["op","Operador"],["nv","Naviera"],["pol","POL (terminal)"],["ds","Destino"],["tr","Transportista"],["cl","Cliente"]];
 const pct=(k,n)=>n?Math.round(1000*k/n)/10:0;
 const col=p=>p>=90?"var(--s5)":p>=75?"var(--s3)":"var(--bd)";
@@ -84,7 +84,7 @@ function kpis(rows){
  const est=rows.filter(r=>r.ai&&r.ao).map(r=>(ms(r.ao)-ms(r.ai))/6e4).filter(v=>v>0&&v<1440),e=est.length?Math.round(est.reduce((a,b)=>a+b,0)/est.length):0;
  const K=(l,v,s,c)=>`<div class="card kpi${c?" "+c:""}"><p>${l}</p><b>${v}</b>${s?`<small>${s}</small>`:""}</div>`;
  $("kp").innerHTML=K("Cumplimiento de cita general",p+" %",ok+" de "+ev_.length+" OTs evaluadas",p>=90?"s-ok":p>=75?"s-warn":"s-bad")+K("OTs en el periodo",rows.length,"")+K("Contenedores despachados",rows.filter(r=>r.po).length,"con salida de planta")+K("Retraso promedio",prom+" min",tarde.length+" OTs llegaron tarde")+K("Estadía en alm. vacío",e?(e/60).toFixed(1)+" h":"s/d",est.length+" OTs con ingreso y salida");
- $("lead").textContent=`${rows.length} OTs con cita en los últimos ${cfg.per>=999?"todos los":cfg.per} días. Cumplimiento general ${p} %.`;
+ $("lead").textContent=`${rows.length} OTs con cita ${cfg.per>=999?"desde el 01/10/2026 hasta hoy":"en los últimos "+cfg.per+" días"}. Cumplimiento general ${p} %.`;
 }
 function dim(rows){
  const a=agg(rows,r=>r[cfg.dim]).filter(e=>cfg.met==="n"?e.disp>0||e.n>=cfg.min:e.ev>=cfg.min);
