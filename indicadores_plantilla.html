@@ -16,7 +16,7 @@
 .pp{display:inline-block;min-width:54px;text-align:center;padding:2px 8px;border-radius:4px;font-weight:700;font-size:12px}
 .pp.hi{background:var(--ab);color:var(--s5)}.pp.md{background:var(--wb);color:var(--wn)}.pp.lo{background:var(--bb);color:var(--bd)}.pp.na{background:var(--sg);color:var(--mu)}
 .filt select,.filt input{font:inherit}
-html:not([data-v="proy"]) #proy{display:none}html[data-v="proy"] main>*:not(#proy){display:none!important}html[data-v="proy"] #pz{display:none!important}.py-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.py-svg{display:block;min-width:100%}.py-svg text{font-family:Poppins,system-ui,sans-serif}.py-leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;margin:0}.py-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}.py-b{cursor:pointer}.py-b:hover rect.pyb{opacity:.85}.py-dt{margin-top:10px}.py-dt td.c,.py-dt th.c{text-align:center}</style>
+#py-v1[hidden],#py-v2[hidden]{display:none!important}html:not([data-v="proy"]) #proy{display:none}html[data-v="proy"] main>*:not(#proy){display:none!important}html[data-v="proy"] #pz{display:none!important}.py-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.py-svg{display:block;min-width:100%}.py-svg text{font-family:Poppins,system-ui,sans-serif}.py-leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;margin:0}.py-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}.py-b{cursor:pointer}.py-b:hover rect.pyb{opacity:.85}.py-dt{margin-top:10px}.py-dt td.c,.py-dt th.c{text-align:center}</style>
 </head>
 <body>
 <header class="top"><div>
@@ -72,11 +72,22 @@ html:not([data-v="proy"]) #proy{display:none}html[data-v="proy"] main>*:not(#pro
 <section class="sec" id="proy" aria-label="Proyección de distribución de FCL">
 <div><p class="eye">Control de transporte · Proyección</p><h1>Distribución de FCL · Campaña 26 - 27</h1>
 <p class="note" id="py-n" style="margin:0"></p></div>
+<div class="chips" id="py-tabs" role="group" aria-label="Vista"><button type="button" class="btn" data-v="1" aria-pressed="true">Vista 1 · Distribución</button><button type="button" class="btn" data-v="2" aria-pressed="false">Vista 2 · Acumulado</button></div>
+<div class="sec" id="py-v1">
 <div class="card sec"><div class="ctl"><label>OPL<select id="py-o"></select></label><label>Semana<select id="py-s"></select></label></div></div>
 <div class="py-k" id="py-k"></div>
 <div class="card sec"><h2>Cumplimiento de distribución de FCL por OPL · campaña</h2><p class="py-leg"><span><i style="background:#5b8fa8"></i>FCL proyectados</span><span><i style="background:#e6c75b"></i>Total ejecutado</span><span><i style="background:#e9825a"></i>% cumplimiento</span></p><div class="scroll" id="py-opl"></div><div><button class="btn" id="py-det" type="button" aria-expanded="false">Ver detalle</button></div><div class="py-dt" id="py-dt" hidden></div></div>
 <div class="card sec"><h2>Cumplimiento de distribución de FCL · semanal</h2><p class="py-leg"><span><i style="background:#5b8fa8"></i>FCL proyectados</span><span><i style="background:#e6c75b"></i>Total ejecutado</span><span><i style="background:#e9825a"></i>% cumplimiento</span></p><div class="scroll" id="py-sem"></div></div>
 <p class="note" style="margin:0">Proyectado: archivo PROYECCION_1.xlsx. Ejecutado: OTs del TMS (sin anuladas ni canceladas) por semana ISO de su cita en packing. Toca una barra para filtrar por esa OPL o esa semana.</p>
+</div>
+<div class="sec" id="py-v2" hidden>
+<div class="card sec"><h2>Acumulado de la campaña hasta la fecha</h2><div class="ctl"><label>OPL<select id="a-o"></select></label><label>Semana<select id="a-w"></select></label><label>Acumulado hasta el día<select id="a-d"></select></label></div></div>
+<div class="py-k" id="a-k"></div>
+<div class="card sec"><h2>Acumulado diario: proyectado frente a ejecutado</h2><p class="py-leg"><span><i style="background:#5b8fa8"></i>Proyectado acumulado</span><span><i style="background:#e6c75b"></i>Ejecutado acumulado</span></p><div class="scroll" id="a-ch"></div></div>
+<div class="card sec"><h2>Acumulado por OPL</h2><p class="py-leg"><span><i style="background:#5b8fa8"></i>Proyectado acumulado</span><span><i style="background:#e6c75b"></i>Ejecutado acumulado</span><span><i style="background:#e9825a"></i>% cumplimiento</span></p><div class="scroll" id="a-opl"></div></div>
+<div class="card sec"><h2>Detalle por día</h2><div id="a-tb" class="py-dt"></div></div>
+<p class="note" style="margin:0" id="a-n"></p>
+</div>
 </section>
 </main>
 <script type="application/json" id="datos">__DATOS__</script>
@@ -242,9 +253,63 @@ function render(){
  if(!$("py-dt").hidden)det();
 }
 fo.onchange=()=>{f.o=fo.value;render()};fs.onchange=()=>{f.s=fs.value;render()};
-$("proy").addEventListener("click",e=>{const g=e.target.closest(".py-b");if(!g)return;const k=g.dataset.k;if(g.closest("#py-opl")){f.o=f.o===k?"":k;fo.value=f.o}else{f.s=f.s===k?"":k;fs.value=f.s}render()});
-$("proy").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("py-b")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}))}});
+$("py-v1").addEventListener("click",e=>{const g=e.target.closest(".py-b");if(!g)return;const k=g.dataset.k;if(g.closest("#py-opl")){f.o=f.o===k?"":k;fo.value=f.o}else{f.s=f.s===k?"":k;fs.value=f.s}render()});
+$("py-v1").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("py-b")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}))}});
 $("py-det").onclick=()=>{const h=$("py-dt").hidden;$("py-dt").hidden=!h;$("py-det").setAttribute("aria-expanded",String(h));$("py-det").textContent=h?"Ocultar detalle":"Ver detalle";if(h)det()};
+/* vista 2: acumulado */
+const TOD=D.generado.slice(0,10),DN=["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
+const wS=k=>{const y=+k.slice(0,4),w=+k.slice(5),j=new Date(Date.UTC(y,0,4)),dw=(j.getUTCDay()+6)%7;j.setUTCDate(j.getUTCDate()-dw+(w-1)*7);return j};
+const dS=d=>d.toISOString().slice(0,10),addD=(s,n)=>{const d=new Date(s+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return dS(d)};
+const dm=s=>s.slice(8,10)+"/"+s.slice(5,7),dnm=s=>DN[(new Date(s+"T00:00:00Z").getUTCDay()+6)%7];
+const START=W.length?dS(wS(W[0])):TOD,ed=new Map();
+for(const r of D.hist){if(!r.c)continue;const d=r.c.slice(0,10);if(d<START)continue;const k=r.op+"|"+d;ed.set(k,(ed.get(k)||0)+1)}
+const eD=(o,d)=>ed.get(o+"|"+d)||0,pD=(o,d)=>pOf(o,isoW(d))/7;
+const g={o:"",w:"",d:""},ao=$("a-o"),aw=$("a-w"),ad=$("a-d");
+ao.innerHTML='<option value="">Todas</option>'+OP.map(o=>`<option>${T.esc(o)}</option>`).join("");
+aw.innerHTML='<option value="">Toda la campaña</option>'+W.filter(w=>dS(wS(w))<=TOD).map(w=>`<option value="${w}">Semana ${wl(w)} (${w.slice(0,4)})</option>`).join("");
+function dayOpts(){
+ const lo=g.w?dS(wS(g.w)):START;let hi=g.w?addD(dS(wS(g.w)),6):TOD;if(hi>TOD)hi=TOD;
+ const o=[];for(let d=hi;d>=lo;d=addD(d,-1))o.push(d);
+ ad.innerHTML=o.map((d,i)=>`<option value="${d}">${i===0&&d===TOD?"Hoy · ":""}${dnm(d)} ${dm(d)}</option>`).join("");
+ if(!o.includes(g.d))g.d=o[0];ad.value=g.d;
+}
+function lineChart(el,days,P,E){
+ el.innerHTML="";const n=days.length;
+ if(!n){el.innerHTML='<p class="empty">Sin días en este rango.</p>';return}
+ const Wd=Math.max(640,n*(n>31?14:34)+70),Ht=300,L=48,TOP=16,BOT=44,[mx,st]=nice(Math.max(1,P[n-1],E[n-1],...P,...E)),y=v=>TOP+(Ht-TOP-BOT)*(1-v/mx),x=i=>L+14+i*((Wd-L-28)/Math.max(1,n-1));
+ let s=`<svg class="py-svg" viewBox="0 0 ${Wd} ${Ht}" width="${Wd}" role="img" aria-label="Acumulado diario de FCL proyectados y ejecutados">`;
+ for(let v=0;v<=mx;v+=st)s+=`<line x1="${L}" x2="${Wd}" y1="${y(v)}" y2="${y(v)}" stroke="var(--ln)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mu)">${v}</text>`;
+ const pl=a=>a.map((v,i)=>`${i?"L":"M"}${x(i)} ${y(v)}`).join("");
+ s+=`<path d="${pl(P)}" fill="none" stroke="#5b8fa8" stroke-width="2.5" stroke-linejoin="round"/><path d="${pl(E)}" fill="none" stroke="#e6c75b" stroke-width="2.5" stroke-linejoin="round"/>`;
+ const step=Math.ceil(n/12);
+ days.forEach((d,i)=>{
+  s+=`<g><title>${dnm(d)} ${dm(d)}: proyectado ${Math.round(P[i])}, ejecutado ${E[i]}</title><rect x="${x(i)-12}" y="${TOP}" width="24" height="${Ht-TOP-BOT}" fill="transparent"/>`;
+  if(n<=45)s+=`<circle cx="${x(i)}" cy="${y(E[i])}" r="3" fill="#e6c75b"/><circle cx="${x(i)}" cy="${y(P[i])}" r="2.5" fill="#5b8fa8"/>`;
+  s+="</g>";if(i%step===0||i===n-1)s+=`<text x="${x(i)}" y="${Ht-BOT+16}" text-anchor="middle" font-size="11" fill="var(--mu)">${dm(d)}</text>`;
+ });
+ s+=`<text x="${x(n-1)}" y="${y(E[n-1])-8}" text-anchor="end" font-size="12" font-weight="700" fill="var(--ik)">${E[n-1]}</text><text x="${x(n-1)}" y="${y(P[n-1])-8}" text-anchor="end" font-size="12" font-weight="700" fill="var(--ik)">${Math.round(P[n-1])}</text>`;
+ el.innerHTML=s+"</svg>";
+}
+function renderAcum(){
+ dayOpts();
+ const ws=g.w?dS(wS(g.w)):START,end=g.d;
+ const days=[];for(let d=ws;d<=end;d=addD(d,1))days.push(d);
+ const os=g.o?[g.o]:OP,P=[],E=[],E1=[];let cp=0,ce=0;
+ for(const d of days){const dp=os.reduce((a,o)=>a+pD(o,d),0),de=os.reduce((a,o)=>a+eD(o,d),0);cp+=dp;ce+=de;P.push(cp);E.push(ce);E1.push(de)}
+ const p=pc(ce,Math.round(cp)),gap=Math.round(cp)-ce;
+ $("a-k").innerHTML=[["Proyectado acumulado",Math.round(cp),`${dm(ws)} al ${dm(end)}`],["Ejecutado acumulado",ce,`${days.length} día${days.length===1?"":"s"}`],["% cumplimiento",p===null?"—":p+"%",""],[gap>0?"Por debajo de lo proyectado":"Sobre lo proyectado",Math.abs(gap),"FCL"]].map(([a,b,c])=>`<div class="card kpi"><p>${a}</p><b>${b}</b>${c?`<small>${c}</small>`:""}</div>`).join("");
+ lineChart($("a-ch"),days,P,E);
+ chart($("a-opl"),OP.filter(o=>!g.o||o===g.o).map(o=>({k:o,l:o,p:Math.round(days.reduce((a,d)=>a+pD(o,d),0)),e:days.reduce((a,d)=>a+eD(o,d),0)})),"opl");
+ let h='<div class="scroll"><table class="stack"><thead><tr><th>Fecha</th><th>Día</th><th class="c">Ejecutado del día</th><th class="c">Ejecutado acumulado</th><th class="c">Proyectado acumulado</th><th class="c">% acumulado</th><th class="c">Diferencia</th></tr></thead><tbody>';
+ for(let i=days.length-1;i>=0;i--){const q=pc(E[i],Math.round(P[i])),df=E[i]-Math.round(P[i]);h+=`<tr><td class="nw" data-l="Fecha">${dm(days[i])}/${days[i].slice(0,4)}</td><td class="nw" data-l="Día">${dnm(days[i])}</td><td class="c nw" data-l="Ejecutado del día">${E1[i]}</td><td class="c nw" data-l="Ejecutado acumulado"><b>${E[i]}</b></td><td class="c nw" data-l="Proyectado acumulado">${Math.round(P[i])}</td><td class="c nw" data-l="% acumulado">${q===null?"—":q+" %"}</td><td class="c nw" data-l="Diferencia">${df>0?"+":""}${df}</td></tr>`}
+ $("a-tb").innerHTML=h+"</tbody></table></div>";
+ const sin=[...new Set(days.map(isoW))].filter(w=>!os.some(o=>pOf(o,w)>0)).map(wl);
+ $("a-n").textContent="Ejecutado: OTs del TMS por fecha de su cita en packing (sin anuladas ni canceladas). La proyección es semanal; para el acumulado diario se reparte en partes iguales entre los 7 días de la semana, así que no es una meta diaria oficial."+(sin.length?` Sin proyección en el archivo para la semana ${sin.join(", ")}.`:"");
+}
+ao.onchange=()=>{g.o=ao.value;renderAcum()};aw.onchange=()=>{g.w=aw.value;g.d="";renderAcum()};ad.onchange=()=>{g.d=ad.value;renderAcum()};
+$("a-opl").addEventListener("click",e=>{const q=e.target.closest(".py-b");if(!q)return;g.o=g.o===q.dataset.k?"":q.dataset.k;ao.value=g.o;renderAcum()});
+$("a-opl").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("py-b")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}))}});
+$("py-tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.v;$("py-v1").hidden=v!=="1";$("py-v2").hidden=v!=="2";for(const x of $("py-tabs").children)x.setAttribute("aria-pressed",String(x===b));if(v==="2")renderAcum()};
 function vista(){const p=location.hash==="#proyeccion";document.documentElement.dataset.v=p?"proy":"";const a=$("nv-ind"),b=$("nv-pro");if(a&&b){p?(a.removeAttribute("aria-current"),b.setAttribute("aria-current","page")):(b.removeAttribute("aria-current"),a.setAttribute("aria-current","page"))}if(p)scrollTo(0,0)}
 addEventListener("hashchange",vista);render();vista()}
 $("gen").textContent=D.generado.slice(8,10)+"/"+D.generado.slice(5,7)+" "+D.generado.slice(11);
