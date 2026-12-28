@@ -222,6 +222,62 @@ def hitos8(o, hi):
   elif any(k in g for k in PUERTOS) and t1 and (ref is None or t1 >= ref):
    r[6] = 1; r[7] |= int(bool(t2))
  return r
+# --- Aviso de encendido de frio (generador del contenedor) ---
+FRIO_ADELANTO_MIN = 120   # la alerta sale hasta 2 h antes (las corridas son cada hora); el texto dice a que hora/donde encender
+KM_FRIO = 60              # el generador se enciende ~1 h antes de llegar a planta (a ~60 km/h de promedio = ~60 km de ruta)
+RUTA_FRIO = [("Lima", -12.05, -77.10), ("Lurín", -12.275, -76.87), ("Chilca", -12.52, -76.74), ("Asia", -12.79, -76.54),
+             ("Cañete", -13.08, -76.39), ("Chincha", -13.41, -76.13), ("Pisco", -13.71, -76.20), ("San Andrés", -13.83, -76.14),
+             ("Salas", -13.905, -76.035), ("la planta", -13.923883, -75.854357)]
+def frio_info(p):
+ """p=(lat,lng) de la unidad. Devuelve (km_a_planta, lugar_de_encendido o None si ya debe estar encendido, km_hasta_ese_lugar) o None si esta fuera de la ruta."""
+ if not p:
+  return None
+ pts = [(la, lo) for _, la, lo in RUTA_FRIO]
+ seg = [dist_km(pts[i], pts[i + 1]) for i in range(len(pts) - 1)]
+ acum = [0.0]
+ for d in seg:
+  acum.append(acum[-1] + d)
+ mejor = None
+ for i in range(len(pts) - 1):
+  la0, lo0 = pts[i]; la1, lo1 = pts[i + 1]
+  kx = math.cos(math.radians((la0 + la1) / 2))
+  ax, ay, bx, by = lo0 * kx, la0, lo1 * kx, la1
+  px, py = p[1] * kx, p[0]
+  dx, dy = bx - ax, by - ay
+  t = 0 if dx == 0 and dy == 0 else max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+  q = (la0 + t * (la1 - la0), lo0 + t * (lo1 - lo0))
+  d = dist_km(p, q)
+  if mejor is None or d < mejor[0]:
+   mejor = (d, acum[i] + t * seg[i])
+ if mejor is None or mejor[0] > 25:
+  return None
+ total = acum[-1]
+ resta = max(0.0, total - mejor[1])
+ s_obj = total - KM_FRIO
+ if s_obj <= mejor[1]:
+  return resta, None, 0.0
+ i = max(j for j in range(len(acum) - 1) if acum[j] <= s_obj)
+ t = (s_obj - acum[i]) / seg[i] if seg[i] else 0
+ q = (pts[i][0] + t * (pts[i + 1][0] - pts[i][0]), pts[i][1] + t * (pts[i + 1][1] - pts[i][1]))
+ lugar = min(RUTA_FRIO[:-1], key=lambda w: dist_km(q, (w[1], w[2])))[0]
+ return resta, lugar, s_obj - mejor[1]
+def texto_frio(o, t, cita, eta, p):
+ ref = max(cita, eta) if eta else cita
+ hora_enc = ref - dt.timedelta(minutes=60)
+ info = frio_info(p)
+ if info is None:
+  if p and GEOS.get("LOV INGRESO PACKING"):
+   km = dist_km(p, GEOS["LOV INGRESO PACKING"]) * 1.25
+   dnd = f"a ~{km:.0f} km de la planta" 
+  else:
+   dnd = "sin posición GPS"
+  return f"Encender el generador de frío a más tardar a las {hora_enc:%H:%M} (1 h antes de {'su ETA' if eta and eta > cita else 'la cita'}) · {dnd}"
+ resta, lugar, km_pto = info
+ if lugar is None:
+  return f"Encender el generador de frío AHORA · está a ~{resta:.0f} km de la planta (menos de 1 h)"
+ mins = int(round(km_pto / 60 * 60))
+ tpo = f"{mins} min" if mins < 60 else f"{mins // 60} h {mins % 60:02d} min"
+ return f"Encender el generador de frío a la altura de {lugar} (a ~{km_pto:.0f} km, ~{tpo} de aquí) · ahora a ~{resta:.0f} km de la planta · llegada prevista a planta {ref:%H:%M}"
 def modo_hora():
  hoy = AHORA.date()
  ots = descargar_ots((hoy - dt.timedelta(days=2)).isoformat(), (hoy + dt.timedelta(days=2)).isoformat())
@@ -240,7 +296,8 @@ def modo_hora():
   "🔴 NO LLEGÓ A SU CITA", "🟠 RIESGO DE CITA", "⛔ DETENIDA FUERA DE GEOCERCA", "📡 SIN RETRANSMISIÓN",
   "🏭 EN ALM. VACÍO SIN SALIDA", "🚪 SALIDA DE ALM. VACÍO NO MARCADA", "🧭 HITO NO MARCADO", "⚠️ VALIDAR POSIBLE SALIDA FALSA",
   "📄 SALIÓ DEL ALM. VACÍO SIN EIR", "🚢 SALIÓ DE PLANTA SIN CITA PUERTO", "📦 SALIÓ DEL ALM. VACÍO SIN CONTENEDOR",
-  "🚨 EN PISCO SIN CONTENEDOR", "📝 OT SIN UNIDAD / CONDUCTOR", "🚛 PLACA DUPLICADA", "🕕 LLEGADA TARDÍA (ETA > 18:00)"])
+  "🚨 EN PISCO SIN CONTENEDOR", "📝 OT SIN UNIDAD / CONDUCTOR", "🚛 PLACA DUPLICADA", "🕕 LLEGADA TARDÍA (ETA > 18:00)",
+  "❄️ ENCENDER FRÍO"])
  for o in vigentes:
   cita = fecha(o.get("FHPosicionInicial"))
   hi = hitos(o)
@@ -327,6 +384,12 @@ def modo_hora():
    falta = [n for n, k in (("unidad", "D_Vehiculo1"), ("conductor", "D_Chofer")) if not o.get(k)]
    if falta:
     grupos["📝 OT SIN UNIDAD / CONDUCTOR"].append(base)
+  if o.get("EncFrio") is True and not posterior and not dentro_planta:
+   ref_f = max(cita, eta) if eta else cita
+   if AHORA >= ref_f - dt.timedelta(minutes=FRIO_ADELANTO_MIN):
+    p_f = pos(t)
+    mapa_f = f' · <a href="https://maps.google.com/?q={p_f[0]},{p_f[1]}">mapa</a>' if p_f else ""
+    grupos["❄️ ENCENDER FRÍO"].append(f"{base} · {texto_frio(o, t, cita, eta, p_f)}{mapa_f}")
   if eta and not posterior and not dentro_planta and eta >= AHORA and eta >= dt.datetime.combine(hoy, dt.time(18, 0)):
    vel = t.get("LastVel")
    vtxt = f"{vel:.0f} km/h" if isinstance(vel, (int, float)) else "s/d"

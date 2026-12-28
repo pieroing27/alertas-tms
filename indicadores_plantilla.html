@@ -81,6 +81,10 @@
 <p class="note" style="margin:0">Proyectado: archivo PROYECCION_1.xlsx. Ejecutado: OTs del TMS (sin anuladas ni canceladas) por semana ISO de su cita en packing. Toca una barra para filtrar por esa OPL o esa semana.</p>
 </div>
 <div class="sec" id="py-v2" hidden>
+<div class="py-k" id="a-sp-k"></div>
+<div class="card sec"><h2>Cumplimiento de distribución de FCL por OPL acumulado · semana pasada</h2><p class="py-leg"><span><i style="background:#5b8fa8"></i>FCL proyectados acum. pasada</span><span><i style="background:#e6c75b"></i>FCL ejecutados acum. pasada</span><span><i style="background:#e9825a"></i>% cumplimiento acum. pasada</span></p><div class="scroll" id="a-sp"></div></div>
+<div class="py-k" id="a-sa-k"></div>
+<div class="card sec"><h2>Cumplimiento de distribución de FCL por OPL acumulado · semana actual</h2><p class="py-leg"><span><i style="background:#5b8fa8"></i>FCL proyectados acum. actual</span><span><i style="background:#e6c75b"></i>FCL ejecutados acum. actual</span><span><i style="background:#e9825a"></i>% cumplimiento acum. actual</span></p><div class="scroll" id="a-sa"></div></div>
 <div class="card sec"><h2>Acumulado de la campaña hasta la fecha</h2><div class="ctl"><label>OPL<select id="a-o"></select></label><label>Semana<select id="a-w"></select></label><label>Acumulado hasta el día<select id="a-d"></select></label></div></div>
 <div class="py-k" id="a-k"></div>
 <div class="card sec"><h2>Acumulado diario: proyectado frente a ejecutado</h2><p class="py-leg"><span><i style="background:#5b8fa8"></i>Proyectado acumulado</span><span><i style="background:#e6c75b"></i>Ejecutado acumulado</span></p><div class="scroll" id="a-ch"></div></div>
@@ -290,8 +294,14 @@ function lineChart(el,days,P,E){
  s+=`<text x="${x(n-1)}" y="${y(E[n-1])-8}" text-anchor="end" font-size="12" font-weight="700" fill="var(--ik)">${E[n-1]}</text><text x="${x(n-1)}" y="${y(P[n-1])-8}" text-anchor="end" font-size="12" font-weight="700" fill="var(--ik)">${Math.round(P[n-1])}</text>`;
  el.innerHTML=s+"</svg>";
 }
+function acumSem(kEl,cEl,lim,titulo){
+ const ws=W.filter(w=>w<=lim),it=OP.map(o=>({k:o,l:o,p:ws.reduce((a,w)=>a+pOf(o,w),0),e:ws.reduce((a,w)=>a+eOf(o,w),0)})),sp=it.reduce((a,i)=>a+i.p,0),se=it.reduce((a,i)=>a+i.e,0),p=pc(se,sp);
+ $(kEl).innerHTML=[[titulo,wl(lim),"hasta el domingo "+dm(addD(dS(wS(lim)),6))],["FCL proyectados",sp,""],["FCL ejecutados",se,""],["% cumplimiento",p===null?"—":p+"%",""]].map(([a,b,c])=>`<div class="card kpi"><p>${a}</p><b>${b}</b>${c?`<small>${c}</small>`:""}</div>`).join("");
+ chart($(cEl),it,"opl");
+}
 function renderAcum(){
  dayOpts();
+ acumSem("a-sp-k","a-sp",isoW(addD(dS(wS(nowW)),-1)),"Semana pasada");acumSem("a-sa-k","a-sa",nowW,"Semana actual");
  const ws=g.w?dS(wS(g.w)):START,end=g.d;
  const days=[];for(let d=ws;d<=end;d=addD(d,1))days.push(d);
  const os=g.o?[g.o]:OP,P=[],E=[],E1=[];let cp=0,ce=0;
