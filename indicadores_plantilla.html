@@ -69,6 +69,19 @@
 
 <section class="card sec"><h2>Cumplimiento de cita por tracto y conductor</h2><p class="note" style="margin:0">Pares con al menos 2 OTs en el periodo.</p><div id="t-par"></div></section>
 
+<section class="card sec" id="inc" data-t="Incumplimientos"><h2>Incumplimientos por tipo (TMS, packing y más)</h2>
+<p class="note" style="margin:0">Cada OT puede tener varios incumplimientos: cita en packing, EIR (2 h desde la salida del alm. vacío), encendido de frío, contenedor (2 h), cita puerto (1 h desde la salida de planta) y retransmisión GPS. No incluye asignación de la orden ni DAM porque esos datos no vienen del TMS.</p>
+<div class="tabs" id="i-f" style="gap:8px;flex-wrap:wrap"><label>Periodo <select id="i-per"><option value="7">Últimos 7 días</option><option value="14">Últimos 14 días</option><option value="30">Últimos 30 días</option><option value="999" selected>Todo el historial</option></select></label><label>Tipo <select id="i-tipo"></select></label><label>Operador <select id="i-op"></select></label></div>
+<div id="i-k" class="kpis"></div><div id="i-b"></div><p class="note" id="i-n" style="margin:0"></p><div id="i-t"></div></section>
+
+<section class="card sec" id="vx" data-t="Validar Excel"><h2>Validar Excel contra el TMS</h2>
+<p class="note" style="margin:0">Adjunta un Excel (.xlsx) o CSV con pedidos, bookings, operador y fecha de cita. Se compara contra los datos del TMS (todo el historial). El archivo se lee solo en tu navegador: no se sube a ningún servidor.</p>
+<div class="tabs" id="vx-f" style="gap:8px;flex-wrap:wrap;align-items:end"><label>Archivo <input type="file" id="vx-file" accept=".xlsx,.xlsm,.csv"></label><label>Hoja <select id="vx-sh"></select></label></div>
+<div class="tabs" id="vx-m" style="gap:8px;flex-wrap:wrap" hidden><label>Pedido <select id="vx-cp"></select></label><label>Booking <select id="vx-cb"></select></label><label>Operador <select id="vx-co"></select></label><label>Fecha cita <select id="vx-cc"></select></label><label>Cita comparar <select id="vx-ct"><option value="dt">Fecha y hora</option><option value="d">Solo fecha</option></select></label><button type="button" class="btn" id="vx-go">Validar</button></div>
+<p class="note" id="vx-n" style="margin:0"></p><div id="vx-k" class="kpis"></div>
+<div class="tabs" id="vx-fl" style="gap:8px" hidden><label>Mostrar <select id="vx-s"><option value="">Todos</option><option value="dif">Con diferencias</option><option value="no">No están en el TMS</option><option value="ok">Coinciden</option><option value="solo">Solo en el TMS</option></select></label><button type="button" class="btn" id="vx-csv">Descargar resultado (CSV)</button></div>
+<div id="vx-t"></div></section>
+
 <section class="sec" id="proy" aria-label="Proyección de distribución de FCL">
 <div><p class="eye">Control de transporte · Proyección</p><h1>Distribución de FCL · Campaña 26 - 27</h1>
 <p class="note" id="py-n" style="margin:0"></p></div>
@@ -182,6 +195,117 @@ $("t-dim").onclick=e=>{const b=e.target.closest("button");if(b){cfg.dim=b.datase
 $("t-met").onclick=e=>{const b=e.target.closest("button");if(b){cfg.met=b.dataset.m;render()}};
 $("t-alm").onclick=e=>{const b=e.target.closest("button");if(b){cfg.alm=b.dataset.m;render()}};
 $("f-per").onchange=e=>{cfg.per=+e.target.value;render()};$("f-tol").onchange=e=>{cfg.tol=+e.target.value;render()};$("f-min").onchange=e=>{cfg.min=+e.target.value;render()};
+/* incumplimientos por tipo */
+(()=>{const H=36e5,TIPOS=["Cita Packing","EIR","Encendido de frío","Contenedor","Cita puerto","Retransmisión GPS"];
+const hr=(a,b)=>(ms(b)-ms(a))/H,f1=x=>x.toFixed(2);
+function inc(r){const o=[];
+ const v=ev(r,cfg.tol);
+ if(v===0)o.push(["Cita Packing",r.l?"Cita Packing ("+Math.round((ms(r.l)-ms(r.c))/6e4)+" min tarde)":"Cita Packing (no llegó a la cita)"]);
+ if(!("ei" in r))return o;
+ if(r.ao){const w=hr(r.ao,D.generado.replace(" ","T"));
+  if(!r.ei){if(w>2)o.push(["EIR","No registró EIR"])}else{const x=hr(r.ao,r.ei)-2;if(x>0)o.push(["EIR","No envió EIR a tiempo ("+f1(x)+" h tarde)"])}
+  if(!r.rc){if(w>2)o.push(["Contenedor","No registró contenedor"])}else{const x=hr(r.ao,r.rc)-2;if(x>0)o.push(["Contenedor","No registró contenedor a tiempo ("+f1(x)+" h tarde)"])}}
+ if(r.ef&&!r.fr&&(r.l||r.st==="FINALIZADA"))o.push(["Encendido de frío","No marcó encendido de frío"]);
+ if(r.po){const w=hr(r.po,D.generado.replace(" ","T"));
+  if(!r.rp){if(w>1)o.push(["Cita puerto","No registró cita puerto"])}else{const x=hr(r.po,r.rp)-1;if(x>0)o.push(["Cita puerto","No registró cita puerto a tiempo ("+f1(x)+" h tarde)"])}}
+ if(r.rt)o.push(["Retransmisión GPS","Sin señal GPS al actualizar"]);
+ return o}
+T.inc=inc;
+const sel=(id,opts)=>{$(id).innerHTML=opts.map(([v,n])=>`<option value="${T.esc(v)}">${T.esc(n)}</option>`).join("")};
+sel("i-tipo",[["","Todos los tipos"],...TIPOS.map(x=>[x,x])]);
+sel("i-op",[["","Todos los operadores"],...[...new Set(D.hist.map(r=>r.op))].sort().map(x=>[x,x])]);
+const fm=t=>t?`${t.slice(8,10)}/${t.slice(5,7)} ${t.slice(11,16)}`:"—";
+function render2(){
+ const per=+$("i-per").value,tp=$("i-tipo").value,op=$("i-op").value;
+ let rows=D.hist.filter(r=>ms(r.c)>=NOW-per*DAY&&r.c.slice(0,10)<=D.generado.slice(0,10)&&(!op||r.op===op));
+ const all=rows.map(r=>({r,i:inc(r)}));
+ const cnt=Object.fromEntries(TIPOS.map(x=>[x,0]));let con=0;
+ for(const e of all){if(e.i.length)con++;for(const [t] of e.i)cnt[t]++}
+ const K=(l,v,s)=>`<div class="card kpi"><p>${l}</p><b>${v}</b>${s?`<small>${s}</small>`:""}</div>`;
+ $("i-k").innerHTML=K("OTs del periodo",rows.length,"")+K("Con algún incumplimiento",con,pct(con,rows.length)+" % de las OTs")+K("Sin incumplimientos",rows.length-con,"");
+ const it=TIPOS.map(k=>({k,v:cnt[k]})).sort((a,b)=>b.v-a.v);
+ bars($("i-b"),it,i=>`${i.v} <small>(${pct(i.v,rows.length)} %)</small>`,Math.max(1,...it.map(i=>i.v)));
+ const sh=all.filter(e=>tp?e.i.some(x=>x[0]===tp):e.i.length).sort((a,b)=>String(b.r.c).localeCompare(String(a.r.c)));
+ $("i-n").textContent=`${sh.length} OTs con incumplimiento${tp?" de "+tp:""}`+(sh.length>200?". Se muestran las 200 más recientes.":".");
+ $("i-t").innerHTML=T.table(["Pedido","Cita","Operador","Estado","Tracto","Conductor","Incumplimientos"],sh.slice(0,200).map(e=>[e.r.p,fm(e.r.c),e.r.op,e.r.st||"—",e.r.tc||"—",e.r.ch||"—",{html:e.i.map(x=>T.esc(x[1])).join("<br>")}]),"Sin OTs con incumplimientos con estos filtros.")}
+["i-per","i-tipo","i-op"].forEach(id=>$(id).addEventListener("change",render2));render2()})();
+/* validar excel contra el TMS */
+(()=>{let SH=[],ROWS=[],RES=[];
+const nz=v=>String(v??"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+async function inflate(u8){const ds=new DecompressionStream("deflate-raw"),w=ds.writable.getWriter();w.write(u8);w.close();return new Uint8Array(await new Response(ds.readable).arrayBuffer())}
+async function unzip(buf){const dv=new DataView(buf),u=new Uint8Array(buf);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error("zip");
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={},td=new TextDecoder();
+ for(let i=0;i<n;i++){const meth=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true),name=td.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
+  if(!/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/.test(name))continue;
+  const ln=dv.getUint16(lo+26,true),lx=dv.getUint16(lo+28,true),ds=lo+30+ln+lx,raw=u.subarray(ds,ds+cs);
+  out[name]=td.decode(meth===0?raw:await inflate(raw))}
+ return out}
+const X=s=>new DOMParser().parseFromString(s,"application/xml");
+const colN=r=>{let n=0;for(const c of r.replace(/\d/g,""))n=n*26+c.charCodeAt(0)-64;return n-1};
+async function leerXlsx(file){const z=await unzip(await file.arrayBuffer());if(!z["xl/workbook.xml"])throw new Error("No es un .xlsx válido");
+ const ss=z["xl/sharedStrings.xml"]?[...X(z["xl/sharedStrings.xml"]).getElementsByTagName("si")].map(si=>[...si.getElementsByTagName("t")].map(t=>t.textContent).join("")):[];
+ const rel={};if(z["xl/_rels/workbook.xml.rels"])for(const r of X(z["xl/_rels/workbook.xml.rels"]).getElementsByTagName("Relationship"))rel[r.getAttribute("Id")]=r.getAttribute("Target");
+ const out=[];for(const s of X(z["xl/workbook.xml"]).getElementsByTagName("sheet")){
+  let tg=rel[s.getAttribute("r:id")]||rel[s.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id")]||"";tg=tg.replace(/^\//,"");const path=tg.startsWith("xl/")?tg:"xl/"+tg;if(!z[path])continue;
+  const rows=[];for(const r of X(z[path]).getElementsByTagName("row")){const a=[];for(const c of r.getElementsByTagName("c")){const i=colN(c.getAttribute("r")),ty=c.getAttribute("t"),v=c.getElementsByTagName("v")[0],is=c.getElementsByTagName("is")[0];let val=null;
+    if(ty==="s"&&v)val=ss[+v.textContent];else if(ty==="inlineStr"&&is)val=[...is.getElementsByTagName("t")].map(t=>t.textContent).join("");else if(v)val=ty==="str"||ty==="b"||ty==="e"?v.textContent:(v.textContent!==""?+v.textContent:null);
+    a[i]=val}rows.push(a)}
+  out.push({name:s.getAttribute("name"),rows})}
+ return out}
+function leerCsv(txt){const sep=(txt.split("\n")[0].match(/;/g)||[]).length>(txt.split("\n")[0].match(/,/g)||[]).length?";":",";const rows=[];let r=[],c="",q=false;
+ for(let i=0;i<txt.length;i++){const ch=txt[i];if(q){if(ch==='"'){if(txt[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===sep){r.push(c);c=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&txt[i+1]==="\n")i++;r.push(c);rows.push(r);r=[];c=""}else c+=ch}
+ if(c!==""||r.length){r.push(c);rows.push(r)}return[{name:"CSV",rows}]}
+const pad=n=>String(n).padStart(2,"0");
+function toDT(v){if(v==null||v==="")return null;
+ if(typeof v==="number"){if(v<20000||v>80000)return null;const d=new Date(Math.round((Date.UTC(1899,11,30)+v*864e5)/6e4)*6e4);return{d:d.toISOString().slice(0,10),t:d.toISOString().slice(11,16),conHora:v%1!==0}}
+ const s=String(v).trim();let m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2}))?/);
+ if(m){const y=m[3].length===2?"20"+m[3]:m[3];return{d:`${y}-${pad(m[2])}-${pad(m[1])}`,t:m[4]?`${pad(m[4])}:${m[5]}`:"00:00",conHora:!!m[4]}}
+ m=s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T]+(\d{1,2}):(\d{2}))?/);if(m)return{d:`${m[1]}-${m[2]}-${m[3]}`,t:m[4]?`${pad(m[4])}:${m[5]}`:"00:00",conHora:!!m[4]};return null}
+const ALIAS={DPW:"DPWORLD",PORTLOGISTIC:"PORTLOGISTICS",PORTLOG:"PORTLOGISTICS"};
+const opn=v=>{const k=nz(v);return ALIAS[k]||k};
+function opEq(a,b){a=opn(a);b=opn(b);return !a||a===b||(a.length>3&&b.includes(a))||(b.length>3&&a.includes(b))}
+const $$=id=>document.getElementById(id);
+const GUESS={p:/PEDIDO|SERIE|^OT$|NROPED|ORDEN/,b:/BOOKING|^BK/,o:/OPERADOR|^OPL|LOGISTIC/,c:/CITA|FECHA/};
+function colsUI(){const sh=SH[+$$("vx-sh").value];if(!sh)return;ROWS=sh.rows.filter(r=>r&&r.some(x=>x!=null&&x!==""));if(!ROWS.length)return;
+ const h=ROWS[0].map(x=>nz(x)),n=Math.max(...ROWS.slice(0,50).map(r=>r.length));
+ const opts=['<option value="-1">(no comparar)</option>'].concat(Array.from({length:n},(_,i)=>`<option value="${i}">${T.esc(String(ROWS[0][i]??"Columna "+(i+1)))}</option>`)).join("");
+ for(const [id,k] of [["vx-cp","p"],["vx-cb","b"],["vx-co","o"],["vx-cc","c"]]){$$(id).innerHTML=opts;const i=h.findIndex(x=>x&&GUESS[k].test(x));$$(id).value=String(i>=0?i:-1)}
+ $$("vx-m").hidden=false;$$("vx-n").textContent=`${ROWS.length-1} filas leídas de la hoja "${sh.name}". Revisa las columnas detectadas y pulsa Validar.`}
+$$("vx-file").addEventListener("change",async e=>{const f=e.target.files[0];$$("vx-t").innerHTML="";$$("vx-k").innerHTML="";$$("vx-fl").hidden=true;if(!f)return;
+ try{SH=/\.csv$/i.test(f.name)?leerCsv(await f.text()):await leerXlsx(f);if(!SH.length)throw new Error("sin hojas");
+  $$("vx-sh").innerHTML=SH.map((s,i)=>`<option value="${i}">${T.esc(s.name)}</option>`).join("");colsUI()}
+ catch(err){$$("vx-m").hidden=true;$$("vx-n").textContent="No se pudo leer el archivo ("+err.message+"). Usa un .xlsx, .xlsm o .csv (no .xls antiguo)."}});
+$$("vx-sh").addEventListener("change",colsUI);
+const fm=s=>s?`${s.slice(8,10)}/${s.slice(5,7)}/${s.slice(0,4)} ${s.slice(11,16)}`:"—";
+function validar(){const cp=+$$("vx-cp").value,cb=+$$("vx-cb").value,co=+$$("vx-co").value,cc=+$$("vx-cc").value,modo=$$("vx-ct").value;
+ if(cp<0){$$("vx-n").textContent="Elige la columna de Pedido (o Booking) para poder cruzar.";}
+ const byP=new Map(),byDig=new Map();for(const r of D.hist){byP.set(nz(r.p),r);const g=(r.p.match(/(\d+)\s*$/)||[])[1];if(g){(byDig.get(g)||byDig.set(g,[]).get(g)).push(r)}}
+ RES=[];const usados=new Set(),fechas=[];
+ for(let i=1;i<ROWS.length;i++){const w=ROWS[i],pv=cp>=0?w[cp]:null,bv=cb>=0?w[cb]:null,ov=co>=0?w[co]:null,cv=cc>=0?toDT(w[cc]):null;if(pv==null&&bv==null)continue;
+  let a=null;if(pv!=null&&pv!==""){const k=nz(pv);a=byP.get(k)||null;if(!a&&/^\d+$/.test(k)){const l=byDig.get(String(+k));if(l&&l.length===1)a=l[0]}}
+  if(!a&&cp<0&&bv){const k=nz(bv);a=D.hist.find(r=>nz(r.bk)===k)||null}
+  if(cv)fechas.push(cv.d);
+  const row={f:i+1,p:pv??"",s:"",dif:[],a};
+  if(!a){row.s="no";row.dif.push("No existe en el TMS (puede ser INACTIVA, anulada o fuera del historial)")}
+  else{usados.add(a.id);
+   if(cb>=0&&bv!=null&&bv!==""){const toks=String(bv).split(/[\s,;\/]+/).map(nz).filter(Boolean);if(!toks.includes(nz(a.bk)))row.dif.push(`Booking: Excel ${bv} ≠ TMS ${a.bk||"sin dato"}`)}
+   if(co>=0&&ov!=null&&ov!==""&&!opEq(ov,a.op))row.dif.push(`Operador: Excel ${ov} ≠ TMS ${a.op}`);
+   if(cc>=0){if(!cv){if(w[cc]!=null&&w[cc]!=="")row.dif.push(`Fecha cita: no se pudo leer "${w[cc]}"`)}
+    else{const ad=a.c.slice(0,10),at=a.c.slice(11,16);const okd=cv.d===ad,okt=modo==="d"||!cv.conHora||cv.t===at;if(!(okd&&okt))row.dif.push(`Cita: Excel ${fm(cv.d+"T"+cv.t)} ≠ TMS ${fm(a.c)}`)}}
+   row.s=row.dif.length?"dif":"ok"}
+  RES.push(row)}
+ if(fechas.length){const mn=fechas.reduce((a,b)=>a<b?a:b),mx=fechas.reduce((a,b)=>a>b?a:b);
+  for(const r of D.hist)if(!usados.has(r.id)&&r.c.slice(0,10)>=mn&&r.c.slice(0,10)<=mx)RES.push({f:"—",p:r.p,s:"solo",dif:["Está en el TMS (cita dentro del rango del Excel) pero no en el Excel"],a:r})}
+ const c=s=>RES.filter(r=>r.s===s).length,tot=RES.filter(r=>r.s!=="solo").length;
+ const K=(l,v,s,cl)=>`<div class="card kpi${cl?" "+cl:""}"><p>${l}</p><b>${v}</b>${s?`<small>${s}</small>`:""}</div>`;
+ $$("vx-k").innerHTML=K("Filas del Excel",tot,"")+K("Coinciden",c("ok"),tot?Math.round(1000*c("ok")/tot)/10+" %":"","s-ok")+K("Con diferencias",c("dif"),"",c("dif")?"s-warn":"")+K("No están en el TMS",c("no"),"",c("no")?"s-bad":"")+K("Solo en el TMS",c("solo"),"cita dentro del rango del Excel");
+ $$("vx-n").textContent="Validación terminada.";$$("vx-fl").hidden=false;$$("vx-s").value="";pinta()}
+const ETQ={ok:"Coincide",dif:"Difiere",no:"No está en el TMS",solo:"Solo en el TMS"};
+function pinta(){const f=$$("vx-s").value,L=RES.filter(r=>!f||r.s===f);
+ $$("vx-t").innerHTML=T.table(["Fila","Pedido","Resultado","Diferencias","Booking TMS","Operador TMS","Cita TMS"],L.slice(0,300).map(r=>[r.f,r.p,ETQ[r.s],{html:r.dif.map(x=>T.esc(x)).join("<br>")||"—"},r.a?r.a.bk||"—":"—",r.a?r.a.op:"—",r.a?fm(r.a.c):"—"]),"Sin filas con este filtro.")+(L.length>300?`<p class="note">Se muestran 300 de ${L.length}; descarga el CSV para ver todas.</p>`:"")}
+$$("vx-go").onclick=validar;$$("vx-s").onchange=pinta;
+$$("vx-csv").onclick=()=>{const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"',rows=[["Fila","Pedido","Resultado","Diferencias","Booking TMS","Operador TMS","Cita TMS"],...RES.map(r=>[r.f,r.p,ETQ[r.s],r.dif.join(" | "),r.a?r.a.bk:"",r.a?r.a.op:"",r.a?fm(r.a.c):""])];
+ const b=new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="validacion_excel_vs_tms.csv";document.body.appendChild(a);a.click();a.remove()}})();
 /* buscador de OTs de todo el historial */
 (()=>{const BF=[["todos","Todos los campos",null],["p","Pedido",["p"]],["bk","Booking",["bk"]],["placa","Placa (tracto o carreta)",["tc","ca"]],["cn","Contenedor",["cn"]],["nv","Naviera",["nv"]],["op","Operador",["op"]],["ch","Conductor",["ch"]]],ALLF=["p","bk","tc","ca","cn","nv","op","ch"],MAXR=500;
 const nz=v=>String(v??"").toUpperCase().replace(/[^A-Z0-9]/g,"");
@@ -198,7 +322,7 @@ function renderBus(){
  for(const o of D.hist){let m=false;for(const t of toks){if(fl.some(f=>ok(o[f],t))){hit.add(t);m=true}}if(m)rows.push(o)}
  const miss=toks.filter(t=>!hit.has(t));rows.sort((a,b)=>String(b.c).localeCompare(String(a.c)));
  n.textContent=`${rows.length} OT${rows.length===1?"":"s"} encontrada${rows.length===1?"":"s"} con ${toks.length} valor${toks.length===1?"":"es"} buscado${toks.length===1?"":"s"}.`+(rows.length>MAXR?` Se muestran las ${MAXR} más recientes; afina la búsqueda.`:"")+(miss.length?` Sin resultado: ${miss.join(", ")}.`:"");
- out.innerHTML=T.table(["Pedido","BK","Cita","Estado","Operador","Naviera","Tracto","Carreta","Conductor","Contenedor","Destino"],rows.slice(0,MAXR).map(o=>[o.p,o.bk||"—",fm(o.c),o.st||"—",o.op,o.nv,o.tc||"—",o.ca||"—",o.ch||"—",o.cn||(o.ct?"Sí (n.° no guardado)":"—"),o.ds||"—"]),"Ninguna OT coincide con lo buscado.");
+ out.innerHTML=T.table(["Pedido","BK","Cita","Estado","Operador","Naviera","Tracto","Carreta","Conductor","Contenedor","Destino","Incumplimientos"],rows.slice(0,MAXR).map(o=>[o.p,o.bk||"—",fm(o.c),o.st||"—",o.op,o.nv,o.tc||"—",o.ca||"—",o.ch||"—",o.cn||(o.ct?"Sí (n.° no guardado)":"—"),o.ds||"—",{html:T.inc(o).map(x=>T.esc(x[1])).join("<br>")||"—"}]),"Ninguna OT coincide con lo buscado.");
 }
 $("b-q").addEventListener("input",renderBus);$("b-f").addEventListener("change",renderBus);$("b-ex").addEventListener("change",renderBus);
 $("b-x").onclick=()=>{$("b-q").value="";renderBus();$("b-q").focus()};renderBus()})();

@@ -32,6 +32,7 @@ def slim(o):
   "ds": (o.get("D_PL_puerto_destino") or "SIN DATO").strip().upper(),
   "ch": (o.get("D_Chofer") or "").strip().upper(), "tc": (o.get("D_Vehiculo1") or "").strip().upper(),
   "al": (o.get("D_AlmacenRetiro") or "").strip().upper(), "ct": 1 if o.get("NContenedor") else 0,
+  "ei": mm(A.fecha(o.get("FechaEIR"))), "fr": mm(A.fecha(o.get("FechaFrio"))), "ef": 1 if o.get("EncFrio") else 0, "rc": mm(A.fecha(o.get("UltimaFecha_Contenedor"))), "rp": mm(A.fecha(o.get("UltimaFecha_CitaPuerto"))), "rt": 0 if (o.get("Retransmision") or "Con retransmisión").lower().startswith("con") else 1,
   "bk": (o.get("NBooking") or "").strip().upper(), "cn": (o.get("NContenedor") or "").strip().upper(), "ca": (o.get("D_Vehiculo2") or "").strip().upper(),
  }
 def leer_hist():
