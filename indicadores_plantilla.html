@@ -183,7 +183,7 @@ $("t-met").onclick=e=>{const b=e.target.closest("button");if(b){cfg.met=b.datase
 $("t-alm").onclick=e=>{const b=e.target.closest("button");if(b){cfg.alm=b.dataset.m;render()}};
 $("f-per").onchange=e=>{cfg.per=+e.target.value;render()};$("f-tol").onchange=e=>{cfg.tol=+e.target.value;render()};$("f-min").onchange=e=>{cfg.min=+e.target.value;render()};
 /* buscador de OTs de todo el historial */
-{const BF=[["todos","Todos los campos",null],["p","Pedido",["p"]],["bk","Booking",["bk"]],["placa","Placa (tracto o carreta)",["tc","ca"]],["cn","Contenedor",["cn"]],["nv","Naviera",["nv"]],["op","Operador",["op"]],["ch","Conductor",["ch"]]],ALLF=["p","bk","tc","ca","cn","nv","op","ch"],MAXR=500;
+(()=>{const BF=[["todos","Todos los campos",null],["p","Pedido",["p"]],["bk","Booking",["bk"]],["placa","Placa (tracto o carreta)",["tc","ca"]],["cn","Contenedor",["cn"]],["nv","Naviera",["nv"]],["op","Operador",["op"]],["ch","Conductor",["ch"]]],ALLF=["p","bk","tc","ca","cn","nv","op","ch"],MAXR=500;
 const nz=v=>String(v??"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 const bs=document.createElement("section");bs.className="card sec";bs.id="bus";bs.dataset.t="Buscador de OTs";
 bs.innerHTML='<h2>Buscador de OTs (todo el historial)</h2><p class="note" style="margin:0">Pega varios valores a la vez (uno por línea, o separados por coma o espacio, por ejemplo una columna de Excel): pedidos, bookings, placas, contenedores, navieras, operadores o conductores. Busca en todas las OTs del historial, de cualquier fecha de cita. No importan mayúsculas ni guiones.</p><div class="ctl"><label>Buscar en<select id="b-f"></select></label><label class="chk"><input type="checkbox" id="b-ex"> Coincidencia exacta</label></div><textarea id="b-q" rows="3" placeholder="Ej.: Y400-17806, 280957245, BVZ-723 MSC" aria-label="Valores a buscar" style="width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid var(--bd,#ccc);border-radius:8px;resize:vertical"></textarea><div><button class="btn" id="b-x" type="button">Limpiar búsqueda</button></div><p class="note" id="b-n" style="margin:0" role="status"></p><div id="b-r"></div>';
@@ -201,9 +201,9 @@ function renderBus(){
  out.innerHTML=T.table(["Pedido","BK","Cita","Estado","Operador","Naviera","Tracto","Carreta","Conductor","Contenedor","Destino"],rows.slice(0,MAXR).map(o=>[o.p,o.bk||"—",fm(o.c),o.st||"—",o.op,o.nv,o.tc||"—",o.ca||"—",o.ch||"—",o.cn||(o.ct?"Sí (n.° no guardado)":"—"),o.ds||"—"]),"Ninguna OT coincide con lo buscado.");
 }
 $("b-q").addEventListener("input",renderBus);$("b-f").addEventListener("change",renderBus);$("b-ex").addEventListener("change",renderBus);
-$("b-x").onclick=()=>{$("b-q").value="";renderBus();$("b-q").focus()};renderBus()}
+$("b-x").onclick=()=>{$("b-q").value="";renderBus();$("b-q").focus()};renderBus()})();
 /* proyeccion de FCL */
-{const PR=D.proy||[],E="#e6c75b",P="#5b8fa8",B="#e9825a";
+(()=>{const PR=D.proy||[],E="#e6c75b",P="#5b8fa8",B="#e9825a";
 const isoW=s=>{const d=new Date(Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))),n=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-n+3);const y=d.getUTCFullYear(),f=new Date(Date.UTC(y,0,4)),fw=(f.getUTCDay()+6)%7;return y+"-"+String(1+Math.round(((d-f)/864e5-3+fw)/7)).padStart(2,"0")};
 const wl=k=>String(+k.slice(5));
 const pm=new Map(),em=new Map(),opls=new Set(),wks=new Set();
@@ -321,7 +321,7 @@ $("a-opl").addEventListener("click",e=>{const q=e.target.closest(".py-b");if(!q)
 $("a-opl").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("py-b")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}))}});
 $("py-tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.v;$("py-v1").hidden=v!=="1";$("py-v2").hidden=v!=="2";for(const x of $("py-tabs").children)x.setAttribute("aria-pressed",String(x===b));if(v==="2")renderAcum()};
 function vista(){const p=location.hash==="#proyeccion";document.documentElement.dataset.v=p?"proy":"";const a=$("nv-ind"),b=$("nv-pro");if(a&&b){p?(a.removeAttribute("aria-current"),b.setAttribute("aria-current","page")):(b.removeAttribute("aria-current"),a.setAttribute("aria-current","page"))}if(p)scrollTo(0,0)}
-addEventListener("hashchange",vista);render();vista()}
+addEventListener("hashchange",vista);render();vista()})();
 $("gen").textContent=D.generado.slice(8,10)+"/"+D.generado.slice(5,7)+" "+D.generado.slice(11);
 render();
 {const mn=document.querySelector("main");T.layout(mn,"indicadores",e=>e===mn.firstElementChild||e.id==="proy")}
