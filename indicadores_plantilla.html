@@ -158,6 +158,26 @@ $("t-dim").onclick=e=>{const b=e.target.closest("button");if(b){cfg.dim=b.datase
 $("t-met").onclick=e=>{const b=e.target.closest("button");if(b){cfg.met=b.dataset.m;render()}};
 $("t-alm").onclick=e=>{const b=e.target.closest("button");if(b){cfg.alm=b.dataset.m;render()}};
 $("f-per").onchange=e=>{cfg.per=+e.target.value;render()};$("f-tol").onchange=e=>{cfg.tol=+e.target.value;render()};$("f-min").onchange=e=>{cfg.min=+e.target.value;render()};
+/* buscador de OTs de todo el historial */
+{const BF=[["todos","Todos los campos",null],["p","Pedido",["p"]],["bk","Booking",["bk"]],["placa","Placa (tracto o carreta)",["tc","ca"]],["cn","Contenedor",["cn"]],["nv","Naviera",["nv"]],["op","Operador",["op"]],["ch","Conductor",["ch"]]],ALLF=["p","bk","tc","ca","cn","nv","op","ch"],MAXR=500;
+const nz=v=>String(v??"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const bs=document.createElement("section");bs.className="card sec";bs.id="bus";bs.dataset.t="Buscador de OTs";
+bs.innerHTML='<h2>Buscador de OTs (todo el historial)</h2><p class="note" style="margin:0">Pega varios valores a la vez (uno por línea, o separados por coma o espacio, por ejemplo una columna de Excel): pedidos, bookings, placas, contenedores, navieras, operadores o conductores. Busca en todas las OTs del historial, de cualquier fecha de cita. No importan mayúsculas ni guiones.</p><div class="ctl"><label>Buscar en<select id="b-f"></select></label><label class="chk"><input type="checkbox" id="b-ex"> Coincidencia exacta</label></div><textarea id="b-q" rows="3" placeholder="Ej.: Y400-17806, 280957245, BVZ-723 MSC" aria-label="Valores a buscar" style="width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid var(--bd,#ccc);border-radius:8px;resize:vertical"></textarea><div><button class="btn" id="b-x" type="button">Limpiar búsqueda</button></div><p class="note" id="b-n" style="margin:0" role="status"></p><div id="b-r"></div>';
+document.querySelector("main > section").after(bs);
+$("b-f").innerHTML=BF.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+const fm=t=>t?`${t.slice(8,10)}/${t.slice(5,7)}/${t.slice(2,4)} ${t.slice(11,16)}`:"—";
+function renderBus(){
+ const toks=[...new Set($("b-q").value.split(/[\s,;]+/).map(nz).filter(Boolean))],out=$("b-r"),n=$("b-n");
+ if(!toks.length){n.textContent=`Escribe o pega uno o más valores. El historial tiene ${D.hist.length} OTs.`;out.innerHTML="";return}
+ const fl=(BF.find(x=>x[0]===$("b-f").value)||BF[0])[2]||ALLF,ex=$("b-ex").checked,hit=new Set(),rows=[];
+ const ok=(v,t)=>{v=nz(v);return v&&(ex?v===t:v.includes(t))};
+ for(const o of D.hist){let m=false;for(const t of toks){if(fl.some(f=>ok(o[f],t))){hit.add(t);m=true}}if(m)rows.push(o)}
+ const miss=toks.filter(t=>!hit.has(t));rows.sort((a,b)=>String(b.c).localeCompare(String(a.c)));
+ n.textContent=`${rows.length} OT${rows.length===1?"":"s"} encontrada${rows.length===1?"":"s"} con ${toks.length} valor${toks.length===1?"":"es"} buscado${toks.length===1?"":"s"}.`+(rows.length>MAXR?` Se muestran las ${MAXR} más recientes; afina la búsqueda.`:"")+(miss.length?` Sin resultado: ${miss.join(", ")}.`:"");
+ out.innerHTML=T.table(["Pedido","BK","Cita","Estado","Operador","Naviera","Tracto","Carreta","Conductor","Contenedor","Destino"],rows.slice(0,MAXR).map(o=>[o.p,o.bk||"—",fm(o.c),o.st||"—",o.op,o.nv,o.tc||"—",o.ca||"—",o.ch||"—",o.cn||(o.ct?"Sí (n.° no guardado)":"—"),o.ds||"—"]),"Ninguna OT coincide con lo buscado.");
+}
+$("b-q").addEventListener("input",renderBus);$("b-f").addEventListener("change",renderBus);$("b-ex").addEventListener("change",renderBus);
+$("b-x").onclick=()=>{$("b-q").value="";renderBus();$("b-q").focus()};renderBus()}
 $("gen").textContent=D.generado.slice(8,10)+"/"+D.generado.slice(5,7)+" "+D.generado.slice(11);
 render();
 {const mn=document.querySelector("main");T.layout(mn,"indicadores",e=>e===mn.firstElementChild)}
