@@ -3,7 +3,7 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
 RAW = "https://raw.githubusercontent.com/pieroing27/alertas-tms/code/"
-ARCHIVOS = ["alertas_uva.py", "exportar_web.py", "publicar_web.py", "graficos.py", "indicadores.py", "indicadores_plantilla.html", "cifrar.py", "plantilla.html", "estilo.css", "comun.js"]
+ARCHIVOS = ["alertas_uva.py", "exportar_web.py", "publicar_web.py", "graficos.py", "indicadores.py", "indicadores_plantilla.html", "cifrar.py", "plantilla.html", "estilo.css", "comun.js", "mapa.js"]
 ROOT = os.path.join(tempfile.gettempdir(), "tms_codigo")
 CODIGO_T = [0]
 TTL = 30
