@@ -65,7 +65,7 @@ for o in capt.get("ots", []):
   "pedido": ped, "bk": o.get("NBooking") or "", "operador": A.opl_corto(o.get("D_OPL")), "tracto": o.get("D_Vehiculo1") or "",
   "cita": f"{cita:%d/%m %H:%M}", "cita_iso": cita.strftime("%Y-%m-%dT%H:%M"), "etapa": etapa,
   "alm_retiro": o.get("D_AlmacenRetiro") or "", "ruta": o.get("D_Ruta") or "",
-  "contenedor": o.get("NContenedor") or "", "eir": "Sí" if o.get("FechaEIR") else "No",
+  "contenedor": o.get("NContenedor") or "", "carreta": o.get("D_Vehiculo2") or "", "conductor": o.get("D_Chofer") or "", "naviera": o.get("Naviera") or "", "eir": "Sí" if o.get("FechaEIR") else "No",
   "cita_puerto": "Sí" if o.get("UltimaFecha_CitaPuerto") else "No",
   "alm_in": f(hi["alm_in"]), "alm_out": f(hi["alm_out"]), "pack_in": f(hi["pack_in"] or hi["garita"]),
   "pack_out": f(hi["pack_out"]), "gps": t.get("GpsUpdated") or "", "movimiento": t.get("MovementStatus") or "",
