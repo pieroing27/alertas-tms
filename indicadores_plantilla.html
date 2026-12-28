@@ -16,12 +16,12 @@
 .pp{display:inline-block;min-width:54px;text-align:center;padding:2px 8px;border-radius:4px;font-weight:700;font-size:12px}
 .pp.hi{background:var(--ab);color:var(--s5)}.pp.md{background:var(--wb);color:var(--wn)}.pp.lo{background:var(--bb);color:var(--bd)}.pp.na{background:var(--sg);color:var(--mu)}
 .filt select,.filt input{font:inherit}
-</style>
+html:not([data-v="proy"]) #proy{display:none}html[data-v="proy"] main>*:not(#proy){display:none!important}html[data-v="proy"] #pz{display:none!important}.py-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.py-svg{display:block;min-width:100%}.py-svg text{font-family:Poppins,system-ui,sans-serif}.py-leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;margin:0}.py-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}.py-b{cursor:pointer}.py-b:hover rect.pyb{opacity:.85}.py-dt{margin-top:10px}.py-dt td.c,.py-dt th.c{text-align:center}</style>
 </head>
 <body>
 <header class="top"><div>
 <span class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#5b8fa8"/><path d="M16 7 5 26h22zM16 14v6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg><span>TMS UVA<small>Indicadores</small></span></span>
-<nav aria-label="Secciones"><a href="/">Alertas</a><a href="/graficos">Gráficos</a><a href="/indicadores" aria-current="page">Indicadores</a></nav>
+<nav aria-label="Secciones"><a href="/">Alertas</a><a href="/graficos">Gráficos</a><a href="/indicadores" id="nv-ind" aria-current="page">Indicadores</a><a href="/indicadores#proyeccion" id="nv-pro">Proyección</a></nav>
 </div></header>
 <main>
 <section>
@@ -69,6 +69,15 @@
 
 <section class="card sec"><h2>Cumplimiento de cita por tracto y conductor</h2><p class="note" style="margin:0">Pares con al menos 2 OTs en el periodo.</p><div id="t-par"></div></section>
 
+<section class="sec" id="proy" aria-label="Proyección de distribución de FCL">
+<div><p class="eye">Control de transporte · Proyección</p><h1>Distribución de FCL · Campaña 26 - 27</h1>
+<p class="note" id="py-n" style="margin:0"></p></div>
+<div class="card sec"><div class="ctl"><label>OPL<select id="py-o"></select></label><label>Semana<select id="py-s"></select></label></div></div>
+<div class="py-k" id="py-k"></div>
+<div class="card sec"><h2>Cumplimiento de distribución de FCL por OPL · campaña</h2><p class="py-leg"><span><i style="background:#5b8fa8"></i>FCL proyectados</span><span><i style="background:#e6c75b"></i>Total ejecutado</span><span><i style="background:#e9825a"></i>% cumplimiento</span></p><div class="scroll" id="py-opl"></div><div><button class="btn" id="py-det" type="button" aria-expanded="false">Ver detalle</button></div><div class="py-dt" id="py-dt" hidden></div></div>
+<div class="card sec"><h2>Cumplimiento de distribución de FCL · semanal</h2><p class="py-leg"><span><i style="background:#5b8fa8"></i>FCL proyectados</span><span><i style="background:#e6c75b"></i>Total ejecutado</span><span><i style="background:#e9825a"></i>% cumplimiento</span></p><div class="scroll" id="py-sem"></div></div>
+<p class="note" style="margin:0">Proyectado: archivo PROYECCION_1.xlsx. Ejecutado: OTs del TMS (sin anuladas ni canceladas) por semana ISO de su cita en packing. Toca una barra para filtrar por esa OPL o esa semana.</p>
+</section>
 </main>
 <script type="application/json" id="datos">__DATOS__</script>
 <script>/*__COMUN__*/</script>
@@ -178,9 +187,69 @@ function renderBus(){
 }
 $("b-q").addEventListener("input",renderBus);$("b-f").addEventListener("change",renderBus);$("b-ex").addEventListener("change",renderBus);
 $("b-x").onclick=()=>{$("b-q").value="";renderBus();$("b-q").focus()};renderBus()}
+/* proyeccion de FCL */
+{const PR=D.proy||[],E="#e6c75b",P="#5b8fa8",B="#e9825a";
+const isoW=s=>{const d=new Date(Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))),n=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-n+3);const y=d.getUTCFullYear(),f=new Date(Date.UTC(y,0,4)),fw=(f.getUTCDay()+6)%7;return y+"-"+String(1+Math.round(((d-f)/864e5-3+fw)/7)).padStart(2,"0")};
+const wl=k=>String(+k.slice(5));
+const pm=new Map(),em=new Map(),opls=new Set(),wks=new Set();
+for(const [o,w,v] of PR){pm.set(o+"|"+w,(pm.get(o+"|"+w)||0)+v);opls.add(o);wks.add(w)}
+for(const r of D.hist){if(!r.c)continue;const w=isoW(r.c);if(w<"2026-42")continue;const k=r.op+"|"+w;em.set(k,(em.get(k)||0)+1);opls.add(r.op);wks.add(w)}
+const W=[...wks].sort().filter(w=>w>="2026-43"||[...opls].some(o=>(pm.get(o+"|"+w)||0)>0)),nowW=isoW(D.generado.slice(0,10));
+const pOf=(o,w)=>pm.get(o+"|"+w)||0,eOf=(o,w)=>em.get(o+"|"+w)||0;
+const tot=o=>W.reduce((a,w)=>a+pOf(o,w),0),toe=o=>W.reduce((a,w)=>a+eOf(o,w),0);
+const OP=[...opls].filter(o=>tot(o)+toe(o)>0).sort((a,b)=>tot(b)-tot(a)||toe(b)-toe(a)||a.localeCompare(b));
+const f={o:"",s:""};
+const fo=$("py-o"),fs=$("py-s");
+fo.innerHTML='<option value="">Todas</option>'+OP.map(o=>`<option>${T.esc(o)}</option>`).join("");
+fs.innerHTML='<option value="">Todas</option>'+W.map(w=>`<option value="${w}">${w.slice(0,4)===nowW.slice(0,4)||true?"Semana "+wl(w)+" ("+w.slice(0,4)+")":w}</option>`).join("");
+const pc=(e,p)=>p>0?Math.round(100*e/p):null;
+const sv=(...a)=>a.join("");
+function nice(m){for(const s of [1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000]){if(m/s<=4)return[Math.ceil(m/s)*s,s]}return[m,m/4]}
+function chart(el,items,kind){
+ const n=items.length;el.innerHTML="";
+ if(!n){el.innerHTML='<p class="empty">Sin datos con estos filtros.</p>';return}
+ const cw=kind==="opl"?92:62,Wd=Math.max(560,n*cw+56),Ht=300,L=44,TOP=44,BOT=46,[mx,st]=nice(Math.max(1,...items.map(i=>Math.max(i.p,i.e))));
+ const y=v=>TOP+(Ht-TOP-BOT)*(1-v/mx),bw=Math.min(26,(cw-16)/2);
+ let g=`<svg class="py-svg" viewBox="0 0 ${Wd} ${Ht}" width="${Wd}" role="img" aria-label="${kind==="opl"?"FCL proyectados y ejecutados por OPL":"FCL proyectados y ejecutados por semana"}">`;
+ for(let v=0;v<=mx;v+=st){g+=`<line x1="${L}" x2="${Wd}" y1="${y(v)}" y2="${y(v)}" stroke="var(--ln)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mu)">${v}</text>`}
+ items.forEach((it,i)=>{
+  const cx=L+8+i*cw+cw/2,x1=cx-bw-1,x2=cx+1,p=it.fut?null:pc(it.e,it.p);
+  g+=`<g class="py-b" data-k="${T.esc(it.k)}" tabindex="0" role="button" aria-label="${T.esc(it.l)}: proyectado ${it.p}, ejecutado ${it.e}${p!==null?", "+p+"%":""}"><title>${T.esc(it.l)}: proyectado ${it.p}, ejecutado ${it.e}${p!==null?" ("+p+"%)":""}</title><rect x="${cx-cw/2}" y="${TOP-30}" width="${cw}" height="${Ht-TOP-BOT+30}" fill="transparent"/>`;
+  g+=`<rect class="pyb" x="${x1}" y="${y(it.p)}" width="${bw}" height="${Math.max(0,y(0)-y(it.p))}" fill="${P}"/><rect class="pyb" x="${x2}" y="${y(it.e)}" width="${bw}" height="${Math.max(0,y(0)-y(it.e))}" fill="${E}"/>`;
+  g+=`<text x="${x1+bw/2}" y="${y(it.p)-4}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ik)">${it.p}</text><text x="${x2+bw/2}" y="${y(it.e)-4}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ik)">${it.e}</text>`;
+  if(p!==null)g+=`<rect x="${cx-22}" y="6" width="44" height="18" rx="5" fill="${B}"/><text x="${cx}" y="19" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${p} %</text>`;
+  const lab=it.l.split(" ");
+  if(kind==="opl"&&lab.length>1){g+=`<text x="${cx}" y="${Ht-BOT+16}" text-anchor="middle" font-size="11" fill="var(--mu)">${T.esc(lab[0])}</text><text x="${cx}" y="${Ht-BOT+29}" text-anchor="middle" font-size="11" fill="var(--mu)">${T.esc(lab.slice(1).join(" "))}</text>`}
+  else g+=`<text x="${cx}" y="${Ht-BOT+18}" text-anchor="middle" font-size="11" fill="var(--mu)">${T.esc(it.l)}</text>`;
+  g+="</g>";
+ });
+ el.innerHTML=g+"</svg>";
+}
+function det(){
+ const ws=f.s?[f.s]:W,os=f.o?[f.o]:OP;
+ let h='<div class="scroll"><table class="stack"><thead><tr><th>OPL</th>'+ws.map(w=>`<th class="c">Sem ${wl(w)}</th>`).join("")+'<th class="c">Total</th><th class="c">%</th></tr></thead><tbody>';
+ for(const o of os){let sp=0,se=0;h+=`<tr><td class="nw">${T.esc(o)}</td>`;for(const w of ws){const p=pOf(o,w),e=eOf(o,w);sp+=p;se+=e;h+=`<td class="c nw" data-l="Sem ${wl(w)}">${e}/${p}</td>`}h+=`<td class="c nw" data-l="Total"><b>${se}/${sp}</b></td><td class="c nw" data-l="%">${sp?Math.round(100*se/sp)+" %":"—"}</td></tr>`}
+ $("py-dt").innerHTML=h+'</tbody></table></div><p class="note" style="margin:6px 0 0">Cada celda es ejecutado / proyectado.</p>';
+}
+function render(){
+ const os=f.o?[f.o]:OP,ws=f.s?[f.s]:W;
+ const sp=os.reduce((a,o)=>a+ws.reduce((b,w)=>b+pOf(o,w),0),0),se=os.reduce((a,o)=>a+ws.reduce((b,w)=>b+eOf(o,w),0),0),p=pc(se,sp);
+ $("py-k").innerHTML=[["Semana actual",wl(nowW),""],["FCL proyectados",sp,""],["FCL ejecutados",se,""],["% cumplimiento",p===null?"—":p+"%",sp?`${sp-se>0?sp-se+" por distribuir":"Meta alcanzada"}`:""]].map(([a,b,c])=>`<div class="card kpi"><p>${a}</p><b>${b}</b>${c?`<small>${c}</small>`:""}</div>`).join("");
+ chart($("py-opl"),OP.filter(o=>!f.o||o===f.o).map(o=>({k:o,l:o,p:ws.reduce((a,w)=>a+pOf(o,w),0),e:ws.reduce((a,w)=>a+eOf(o,w),0)})),"opl");
+ chart($("py-sem"),W.filter(w=>!f.s||w===f.s).map(w=>({k:w,l:wl(w),fut:w>nowW,p:os.reduce((a,o)=>a+pOf(o,w),0),e:os.reduce((a,o)=>a+eOf(o,w),0)})),"sem");
+ const sin=W.filter(w=>os.reduce((a,o)=>a+pOf(o,w),0)===0&&os.reduce((a,o)=>a+eOf(o,w),0)>0).map(wl);
+ $("py-n").textContent=`Campaña 26 - 27: ${PR.length?"":"sin proyección cargada. "}semanas ${wl(W[0]||"0-0")} a ${wl(W[W.length-1]||"0-0")}.`+(sin.length?` La semana ${sin.join(", ")} tiene OTs ejecutadas pero no aparece en el archivo de proyección.`:"");
+ if(!$("py-dt").hidden)det();
+}
+fo.onchange=()=>{f.o=fo.value;render()};fs.onchange=()=>{f.s=fs.value;render()};
+$("proy").addEventListener("click",e=>{const g=e.target.closest(".py-b");if(!g)return;const k=g.dataset.k;if(g.closest("#py-opl")){f.o=f.o===k?"":k;fo.value=f.o}else{f.s=f.s===k?"":k;fs.value=f.s}render()});
+$("proy").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("py-b")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}))}});
+$("py-det").onclick=()=>{const h=$("py-dt").hidden;$("py-dt").hidden=!h;$("py-det").setAttribute("aria-expanded",String(h));$("py-det").textContent=h?"Ocultar detalle":"Ver detalle";if(h)det()};
+function vista(){const p=location.hash==="#proyeccion";document.documentElement.dataset.v=p?"proy":"";const a=$("nv-ind"),b=$("nv-pro");if(a&&b){p?(a.removeAttribute("aria-current"),b.setAttribute("aria-current","page")):(b.removeAttribute("aria-current"),a.setAttribute("aria-current","page"))}if(p)scrollTo(0,0)}
+addEventListener("hashchange",vista);render();vista()}
 $("gen").textContent=D.generado.slice(8,10)+"/"+D.generado.slice(5,7)+" "+D.generado.slice(11);
 render();
-{const mn=document.querySelector("main");T.layout(mn,"indicadores",e=>e===mn.firstElementChild)}
+{const mn=document.querySelector("main");T.layout(mn,"indicadores",e=>e===mn.firstElementChild||e.id==="proy")}
 })();</script>
 </body>
 </html>

@@ -46,6 +46,9 @@ def leer_hist():
 
 hoy = A.AHORA.date()
 hist = leer_hist()
+proy = hist.pop("__proy__", None)  # proyeccion por OPL y semana (viaja cifrada dentro de historial.enc)
+if os.path.exists(os.path.join(AQUI, "proyeccion.json")):  # archivo local opcional para actualizarla
+ proy = json.load(open(os.path.join(AQUI, "proyeccion.json"), encoding="utf-8"))
 if os.path.exists(os.path.join(AQUI, "ots_hist.json")) and os.environ.get("TMS_SEMILLA"):
  ots = json.load(open(os.path.join(AQUI, "ots_hist.json")))
 else:
@@ -57,7 +60,7 @@ for o in ots:
 lim = DESDE
 hist = {k: v for k, v in hist.items() if v["c"][:10] >= lim}
 tmp = os.path.join(tempfile.gettempdir(), "historial.json")
-json.dump(list(hist.values()), open(tmp, "w"), ensure_ascii=False, separators=(",", ":"))
+json.dump(list(hist.values()) + ([proy] if proy else []), open(tmp, "w"), ensure_ascii=False, separators=(",", ":"))
 cifrar.cifrar(tmp, "historial.enc")
 
 trk = {}
@@ -80,7 +83,7 @@ for o in ots:
  hoy_rows.append(r)
 
 gen = A.AHORA.strftime("%Y-%m-%d %H:%M")
-datos = json.dumps({"generado": gen, "hist": list(hist.values()), "hoy": hoy_rows, "transito": TRANSITO},
+datos = json.dumps({"generado": gen, "hist": list(hist.values()), "proy": (proy or {}).get("proy", []), "hoy": hoy_rows, "transito": TRANSITO},
                    ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 tpl = open(os.path.join(AQUI, "indicadores_plantilla.html"), encoding="utf-8").read()
 html = (tpl.replace("/*__CSS__*/", open(os.path.join(AQUI, "estilo.css"), encoding="utf-8").read())
