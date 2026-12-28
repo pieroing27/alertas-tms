@@ -53,10 +53,26 @@ if os.path.exists(os.path.join(AQUI, "ots_hist.json")) and os.environ.get("TMS_S
  ots = json.load(open(os.path.join(AQUI, "ots_hist.json")))
 else:
  ots = A.descargar_ots((hoy - dt.timedelta(days=DIAS_NUEVOS)).isoformat(), (hoy + dt.timedelta(days=2)).isoformat())
+ids_bajados = set()
 for o in ots:
+ ids_bajados.add(o.get("OTId"))
  r = slim(o)
  if r:
   hist[r["id"]] = r
+ elif o.get("OTId") in hist:
+  hist.pop(o.get("OTId"))  # la OT quedo INACTIVA/ANULADA/CANCELADA: ya no cuenta
+# OTs del historial dentro de la ventana consultada que el TMS ya no devuelve (reprogramadas o recreadas con otro id)
+if "TMS_SEMILLA" not in os.environ and len(ots) >= 20:
+ ini_v = (hoy - dt.timedelta(days=DIAS_NUEVOS)).isoformat()
+ fin_v = (hoy + dt.timedelta(days=2)).isoformat()
+ ventana = [k for k, v in hist.items() if ini_v <= v["c"][:10] <= fin_v]
+ sobran = [k for k in ventana if k not in ids_bajados]
+ if sobran and len(sobran) <= max(30, int(0.05 * len(ventana))):
+  for k in sobran:
+   hist.pop(k)
+  print(f"historial: {len(sobran)} OTs eliminadas (ya no existen en el TMS)")
+ elif sobran:
+  print(f"AVISO: {len(sobran)} OTs del historial no vinieron del TMS; no se eliminan (verificar)")
 lim = DESDE
 hist = {k: v for k, v in hist.items() if v["c"][:10] >= lim}
 tmp = os.path.join(tempfile.gettempdir(), "historial.json")
