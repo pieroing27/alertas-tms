@@ -15,7 +15,7 @@ def main(xlsx, out="flota.enc"):
             for j in range(13, 29):
                 f = b[j]
                 docs[hdr[j]] = {"f": f.strftime("%Y-%m-%d") if isinstance(f, dt.datetime) else None, "v": a[j] == "VENCIDO"}
-            reg.append({"tracto": (a[5] or "").strip().upper(), "carreta": (a[6] or "").strip().upper(), "chofer": a[10] or "", "docs": docs})
+            reg.append({"tracto": (a[5] or "").strip().upper(), "carreta": (a[6] or "").strip().upper(), "chofer": (a[10] or "").strip(), "dni": (lambda v: v.zfill(8) if v.isdigit() and len(v) < 8 else v)(str(int(a[11])) if isinstance(a[11], (int, float)) else str(a[11] or "").strip()), "docs": docs})
     tmp = tempfile.mktemp(suffix=".json")
     json.dump({"cargado": dt.date.today().isoformat(), "reg": reg}, open(tmp, "w"), ensure_ascii=False)
     cifrar.cifrar(tmp, out); os.remove(tmp)
