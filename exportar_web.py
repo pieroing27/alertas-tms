@@ -74,6 +74,8 @@ for o in capt.get("ots", []):
   "eta": f"{eta:%d/%m %H:%M}" if eta else "", "eta_iso": eta.strftime("%Y-%m-%dT%H:%M") if eta else "", "vel": t.get("LastVel"),
  })
 ots.sort(key=lambda r: r["cita_iso"])
+import docs_flota
+ndoc = docs_flota.agregar(alertas, ots, A.AHORA.date(), hora_peru)
 meta = [{"label": "Generado", "value": f"{hora_peru} (hora Perú)"}, {"label": "Fuente", "value": "API TMS vanguard.tmscontrolvg.com, lógica de alertas_uva.py"}]
 json.dump({"rows": alertas, "meta": meta}, open("alertas_web.json", "w"), ensure_ascii=False)
 json.dump({"rows": ots, "meta": meta}, open("ots_web.json", "w"), ensure_ascii=False)
