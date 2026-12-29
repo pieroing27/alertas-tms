@@ -399,8 +399,8 @@ def modo_hora():
   for campo, rol in (("D_Vehiculo1", "tracto"), ("D_Vehiculo2", "remolque")):
    pl = (o.get(campo) or "").strip().upper()
    if pl:
-    usos.setdefault((pl, rol), []).append(o)
- for (pl, rol), lst in usos.items():
+    usos.setdefault((pl, rol, fecha(o.get("FHPosicionInicial")).date()), []).append(o)  # duplicada solo si es el mismo dia de cita
+ for (pl, rol, _dia), lst in usos.items():
   if len(lst) < 2:
    continue
   for o in lst:
