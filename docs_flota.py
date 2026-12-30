@@ -28,13 +28,16 @@ def agregar(alertas, ots, hoy, hora_peru):
         for r in bc.get(c, []): docs += [{"de": "Carreta", "id": c, "nom": "", "dni": "", "doc": d, "f": f} for d, f in _venc(r, hoy, lambda d: "Carreta" in d)]
         cn = _n(o["conductor"]); cond = {}
         if cn:
-            for r in reg:
-                if len(cn & _n(r["chofer"])) >= 2:
-                    cond[r["chofer"]] = r["dni"] or "sin dato"
-                    docs += [{"de": "Conductor", "id": r["chofer"], "nom": r["chofer"], "dni": r["dni"] or "sin dato", "doc": d, "f": f} for d, f in _venc(r, hoy, lambda d: d in CH)]
+            cand = [(len(cn & _n(r["chofer"])), r) for r in reg]
+            mx = max([x for x, _ in cand] + [0])
+            sel = [r for x, r in cand if x >= 2 and x == mx]          # solo la(s) persona(s) con mejor coincidencia de nombre
+            if any(r["dni"] for r in sel): sel = [r for r in sel if r["dni"]]  # duplicado del Excel sin DNI: se descarta
+            for r in sel:
+                cond[r["chofer"]] = r["dni"] or "sin dato"
+                docs += [{"de": "Conductor", "id": r["chofer"], "nom": r["chofer"], "dni": r["dni"] or "sin dato", "doc": d, "f": f} for d, f in _venc(r, hoy, lambda d: d in CH)]
         vistos = set(); u = []
         for x in docs:
-            kk = (x["de"], x["id"], x["doc"], x["f"])
+            kk = (x["de"], x["id"] if x["de"] != "Conductor" else x["dni"], x["doc"], x["f"])
             if kk not in vistos: vistos.add(kk); u.append(x)
         docs = sorted(u, key=lambda x: ("Tracto", "Carreta", "Conductor").index(x["de"]))
         if docs:

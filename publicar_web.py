@@ -193,12 +193,23 @@ function renderEjec(){
  K("Sin retransmisión GPS",m.gps,stat(m.gps,1,4),dlt(m.gps,p&&p.gps))+K("Llegadas tardías (ETA>18:00)",m.tar,"",dlt(m.tar,p&&p.tar))+"</div>";
 }
 const pr=document.createElement("section");pr.id="prio";pr.className="card sec solo-ejec";$("ta").closest("section").before(pr);
-const dv=document.createElement("section");dv.id="docv";dv.className="card sec";$("ta").closest("section").before(dv);
-function renderDocs(){
- const{al}=cur(),rows=[];
- al.filter(a=>a.tipo==="DOCUMENTACIÓN VENCIDA").forEach(a=>(a.docs||[]).forEach(x=>rows.push([a.pedido,a.bk||"—",a.cita,a.tracto||"—",a.carreta||"—",a.conductor||"—",a.dni||"—",x.de,x.de==="Conductor"?x.nom:x.id,x.doc,x.f])));
- dv.innerHTML='<h2>Documentación vencida en OTs asignadas</h2><p class="note" style="margin:0">Una fila por documento vencido (fuente: Excel FLOTA TOTAL cargado). '+rows.length+' documento'+(rows.length===1?"":"s")+'.</p>'+T.table(["Pedido","BK","Cita","Tracto","Carreta","Conductor","DNI","Vencido de","Placa / persona","Documento vencido","Venció"],rows,"Sin documentación vencida.");
+const TH0=$("ta").tHead.innerHTML;let tabBusy=false;
+let obsT;function tablaDocs(){
+ if(tabBusy)return;tabBusy=true;obsT&&obsT.disconnect();
+ try{
+  const ft=$("ft"),op=ft.selectedOptions[0]?ft.selectedOptions[0].textContent:"",th=$("ta").tHead;
+  if(!/DOCUMENTACIÓN VENCIDA/.test(op)){if(th.innerHTML!==TH0)th.innerHTML=TH0;return}
+  const ped=new Set([...$("ta").tBodies[0].rows].map(r=>r.cells[1]&&r.cells[1].textContent.trim()));
+  const rows=[];
+  cur().al.filter(a=>a.tipo==="DOCUMENTACIÓN VENCIDA"&&ped.has(a.pedido)).forEach(a=>(a.docs||[]).forEach(x=>rows.push([a.pedido,a.bk||"—",a.operador,a.cita,a.tracto||"—",a.carreta||"—",a.conductor||"—",a.dni||"—",x.de,x.de==="Conductor"?x.nom:x.id,x.doc,x.f])));
+  const H=["Pedido","BK","Operador","Cita packing","Tracto","Carreta","Conductor","DNI","Vencido de","Placa / persona","Documento vencido","Venció"];
+  th.innerHTML="<tr>"+H.map(h=>"<th>"+T.esc(h)+"</th>").join("")+"</tr>";
+  const tb=$("ta").tBodies[0];tb.replaceChildren();
+  if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=H.length;td.className="empty";td.textContent="Sin documentación vencida.";tr.append(td);tb.append(tr)}
+  rows.forEach(r=>{const tr=document.createElement("tr");r.forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;td.dataset.l=H[i];td.className="nw";if(i===10)td.style.fontWeight="600";tr.append(td)});tb.append(tr)});
+ }finally{tabBusy=false;obsT.observe($("ta"),{childList:true,subtree:true})}
 }
+obsT=new MutationObserver(tablaDocs);tablaDocs();
 function renderPrio(){
  const{al}=cur(),s=sevCnt(al),top=al.filter(a=>SEV(a.tipo)===0),usar=top.length?top:al.filter(a=>SEV(a.tipo)===1);
  pr.innerHTML='<h2>Prioridad de atención</h2><div class="sev3">'+SN.map((n,k)=>`<div class="card" style="border-top:4px solid ${SC[k]}"><b>${s[k]}</b>${n}</div>`).join("")+`</div><p class="note" style="margin:0">${top.length?"Alertas críticas a atender primero.":"No hay alertas críticas; se muestran las de atención."}</p>`+
@@ -225,7 +236,7 @@ function renderTrend(){
 }
 tr.addEventListener("click",ev=>{const b=ev.target.closest(".bar");if(!b)return;$("fr").value=b.dataset.k;$("fr").dispatchEvent(new Event("change"))});
 tr.addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.target.closest&&ev.target.closest(".bar")){ev.preventDefault();ev.target.closest(".bar").dispatchEvent(new Event("click",{bubbles:true}))}});
-$("fd").addEventListener("change",()=>{renderEjec();renderDocs();renderPrio();renderSev();renderTrend()});
+$("fd").addEventListener("change",()=>{renderEjec();renderPrio();renderSev();renderTrend()});
 
 /* buscador de OTs: varios valores a la vez */
 const BF=[["todos","Todos los campos",null],["pedido","Pedido",["pedido"]],["bk","Booking",["bk"]],["placa","Placa (tracto o carreta)",["tracto","carreta"]],["contenedor","Contenedor",["contenedor"]],["naviera","Naviera",["naviera"]],["operador","Operador",["operador"]],["conductor","Conductor",["conductor"]]];
@@ -252,7 +263,7 @@ bs.after(ms);const MAP=T.mapaInit($("m-box"));
 function renderMapa(){const{ots}=cur(),r=MAP.set(ots);$("m-n").textContent=`${r.con} unidad${r.con===1?"":"es"} en el mapa según la última posición del GPS (las OTs que muestra «Qué mostrar»).`+(r.sin?` ${r.sin} sin coordenadas.`:"")+" Rueda del mouse o botones para acercar; arrastra para mover."}
 $("b-q").addEventListener("input",renderBus);$("b-f").addEventListener("change",renderBus);$("b-ex").addEventListener("change",renderBus);
 $("b-x").onclick=()=>{$("b-q").value="";renderBus();$("b-q").focus()};
-function all(){pan.innerHTML="";renderBus();renderMapa();renderRes();renderEta();renderEjec();renderDocs();renderPrio();renderSev();renderTrend();recolor()}
+function all(){pan.innerHTML="";renderBus();renderMapa();renderRes();renderEta();renderEjec();renderPrio();renderSev();renderTrend();recolor()}
 new MutationObserver(all).observe($("nr"),{childList:true});
 all();
 {const mn=document.querySelector("main");T.layout(mn,"alertas",e=>e===mn.firstElementChild||/solo-(res|ejec)/.test(e.className))}
