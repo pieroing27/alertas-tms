@@ -12,6 +12,15 @@ def _venc(r, hoy, filtro):
         if x["f"] and dt.date.fromisoformat(x["f"]) < hoy: out.append((d, dt.date.fromisoformat(x["f"]).strftime("%d/%m/%Y")))
         elif x["v"] and not x["f"]: out.append((d, "sin fecha"))
     return out
+def _fusion(rs):
+    """Une filas repetidas de una misma placa/persona: por documento queda la fecha más reciente."""
+    m = {}
+    for r in rs:
+        for k, x in r["docs"].items():
+            a = m.setdefault(k, {"f": None, "v": False})
+            if x["f"] and (not a["f"] or x["f"] > a["f"]): a["f"] = x["f"]
+            a["v"] = a["v"] or x["v"]
+    return {"docs": m}
 def agregar(alertas, ots, hoy, hora_peru):
     """Agrega filas a 'alertas' y suma 1 a ots[].alertas. Devuelve cuántas OTs. No falla la corrida si falta el archivo."""
     try:
@@ -24,17 +33,19 @@ def agregar(alertas, ots, hoy, hora_peru):
     k = 0
     for o in ots:
         t = (o["tracto"] or "").strip().upper(); c = (o["carreta"] or "").strip().upper(); docs = []
-        for r in bt.get(t, []): docs += [{"de": "Tracto", "id": t, "nom": "", "dni": "", "doc": d, "f": f} for d, f in _venc(r, hoy, lambda d: "Tracto" in d or d in ("SOAT", "Tarjeta de Circulación"))]
-        for r in bc.get(c, []): docs += [{"de": "Carreta", "id": c, "nom": "", "dni": "", "doc": d, "f": f} for d, f in _venc(r, hoy, lambda d: "Carreta" in d)]
+        for r in ([_fusion(bt[t])] if t in bt else []): docs += [{"de": "Tracto", "id": t, "nom": "", "dni": "", "doc": d, "f": f} for d, f in _venc(r, hoy, lambda d: "Tracto" in d or d in ("SOAT", "Tarjeta de Circulación"))]
+        for r in ([_fusion(bc[c])] if c in bc else []): docs += [{"de": "Carreta", "id": c, "nom": "", "dni": "", "doc": d, "f": f} for d, f in _venc(r, hoy, lambda d: "Carreta" in d)]
         cn = _n(o["conductor"]); cond = {}
         if cn:
             cand = [(len(cn & _n(r["chofer"])), r) for r in reg]
             mx = max([x for x, _ in cand] + [0])
             sel = [r for x, r in cand if x >= 2 and x == mx]          # solo la(s) persona(s) con mejor coincidencia de nombre
             if any(r["dni"] for r in sel): sel = [r for r in sel if r["dni"]]  # duplicado del Excel sin DNI: se descarta
-            for r in sel:
-                cond[r["chofer"]] = r["dni"] or "sin dato"
-                docs += [{"de": "Conductor", "id": r["chofer"], "nom": r["chofer"], "dni": r["dni"] or "sin dato", "doc": d, "f": f} for d, f in _venc(r, hoy, lambda d: d in CH)]
+            grp = {}
+            for r in sel: grp.setdefault(r["dni"] or r["chofer"].lower(), []).append(r)
+            for g in grp.values():
+                r0 = g[0]; cond[r0["chofer"]] = r0["dni"] or "sin dato"
+                docs += [{"de": "Conductor", "id": r0["chofer"], "nom": r0["chofer"], "dni": r0["dni"] or "sin dato", "doc": d, "f": f} for d, f in _venc(_fusion(g), hoy, lambda d: d in CH)]
         vistos = set(); u = []
         for x in docs:
             kk = (x["de"], x["id"] if x["de"] != "Conductor" else x["dni"], x["doc"], x["f"])

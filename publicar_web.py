@@ -201,7 +201,7 @@ let obsT;function tablaDocs(){
   if(!/DOCUMENTACIÓN VENCIDA/.test(op)){if(th.innerHTML!==TH0)th.innerHTML=TH0;return}
   const ped=new Set([...$("ta").tBodies[0].rows].map(r=>r.cells[1]&&r.cells[1].textContent.trim()));
   const rows=[];
-  cur().al.filter(a=>a.tipo==="DOCUMENTACIÓN VENCIDA"&&ped.has(a.pedido)).forEach(a=>(a.docs||[]).forEach(x=>rows.push([a.pedido,a.bk||"—",a.operador,a.cita,a.tracto||"—",a.carreta||"—",a.conductor||"—",a.dni||"—",x.de,x.de==="Conductor"?x.nom:x.id,x.doc,x.f])));
+  cur().al.filter(a=>a.tipo==="DOCUMENTACIÓN VENCIDA"&&ped.has(a.pedido)).forEach(a=>(a.docs||[]).forEach(x=>rows.push([a.pedido,a.bk||"—",a.operador,a.cita,a.tracto||"—",a.carreta||"—",x.de==="Conductor"?x.nom:(a.conductor||"—"),x.de==="Conductor"?x.dni:(a.dni||"—"),x.de,x.de==="Conductor"?x.nom:x.id,x.doc,x.f])));
   const H=["Pedido","BK","Operador","Cita packing","Tracto","Carreta","Conductor","DNI","Vencido de","Placa / persona","Documento vencido","Venció"];
   th.innerHTML="<tr>"+H.map(h=>"<th>"+T.esc(h)+"</th>").join("")+"</tr>";
   const tb=$("ta").tBodies[0];tb.replaceChildren();
