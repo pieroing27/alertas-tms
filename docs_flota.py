@@ -23,20 +23,26 @@ def agregar(alertas, ots, hoy, hora_peru):
         bt.setdefault(r["tracto"], []).append(r); bc.setdefault(r["carreta"], []).append(r)
     k = 0
     for o in ots:
-        t = (o["tracto"] or "").strip().upper(); c = (o["carreta"] or "").strip().upper(); lin = []
-        for r in bt.get(t, []): lin += [f"Tracto {t} · {d} venció {f}" for d, f in _venc(r, hoy, lambda d: "Tracto" in d or d in ("SOAT", "Tarjeta de Circulación"))]
-        for r in bc.get(c, []): lin += [f"Carreta {c} · {d} venció {f}" for d, f in _venc(r, hoy, lambda d: "Carreta" in d)]
-        cn = _n(o["conductor"]); cond = []
+        t = (o["tracto"] or "").strip().upper(); c = (o["carreta"] or "").strip().upper(); docs = []
+        for r in bt.get(t, []): docs += [{"de": "Tracto", "id": t, "nom": "", "dni": "", "doc": d, "f": f} for d, f in _venc(r, hoy, lambda d: "Tracto" in d or d in ("SOAT", "Tarjeta de Circulación"))]
+        for r in bc.get(c, []): docs += [{"de": "Carreta", "id": c, "nom": "", "dni": "", "doc": d, "f": f} for d, f in _venc(r, hoy, lambda d: "Carreta" in d)]
+        cn = _n(o["conductor"]); cond = {}
         if cn:
             for r in reg:
                 if len(cn & _n(r["chofer"])) >= 2:
-                    nom = f'{r["chofer"]} (DNI {r["dni"] or "sin dato"})'
-                    cond.append(nom)
-                    lin += [f"Conductor {nom} · {d} venció {f}" for d, f in _venc(r, hoy, lambda d: d in CH)]
-        lin = sorted(set(lin), key=lambda x: ("Tracto", "Carreta", "Conductor").index(x.split(" ")[0]))
-        if lin:
+                    cond[r["chofer"]] = r["dni"] or "sin dato"
+                    docs += [{"de": "Conductor", "id": r["chofer"], "nom": r["chofer"], "dni": r["dni"] or "sin dato", "doc": d, "f": f} for d, f in _venc(r, hoy, lambda d: d in CH)]
+        vistos = set(); u = []
+        for x in docs:
+            kk = (x["de"], x["id"], x["doc"], x["f"])
+            if kk not in vistos: vistos.add(kk); u.append(x)
+        docs = sorted(u, key=lambda x: ("Tracto", "Carreta", "Conductor").index(x["de"]))
+        if docs:
             k += 1; o["alertas"] = o.get("alertas", 0) + 1
-            cab = f'Tracto {t or "sin dato"} · Carreta {c or "sin dato"} · Conductor {" / ".join(sorted(set(cond))) or (o["conductor"] or "sin dato").strip()}'
+            nom = " / ".join(f"{n} (DNI {v})" for n, v in sorted(cond.items())) or (o["conductor"] or "sin dato").strip()
+            lin = [f'{x["de"]} {x["id"]}' + (f' (DNI {x["dni"]})' if x["dni"] else "") + f' · {x["doc"]} venció {x["f"]}' for x in docs]
             alertas.append({"tipo": "DOCUMENTACIÓN VENCIDA", "icono": "🗂️", "orden": 14, "dia": o["dia"], "pedido": o["pedido"], "operador": o["operador"],
-                            "tracto": o["tracto"], "cita": o["cita"], "bk": o["bk"], "detalle": cab + "\n" + "\n".join("• " + x for x in lin), "lat": None, "lng": None, "generado": hora_peru})
+                            "tracto": o["tracto"], "cita": o["cita"], "bk": o["bk"], "carreta": c, "conductor": " / ".join(sorted(cond)) or (o["conductor"] or "sin dato").strip(), "dni": " / ".join(cond[n] for n in sorted(cond)) or "sin dato", "docs": docs,
+                            "detalle": f'Tracto {t or "sin dato"} · Carreta {c or "sin dato"} · Conductor {nom}\n' + "\n".join("• " + x for x in lin),
+                            "lat": None, "lng": None, "generado": hora_peru})
     return k
