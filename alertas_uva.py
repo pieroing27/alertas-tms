@@ -313,7 +313,7 @@ def modo_hora():
   gps_txt = f"GPS: {ubic(t)}"
   if hi["garita"] is None and hi["pack_in"] is None:
    if AHORA > cita:
-    grupos["🔴 NO LLEGÓ A SU CITA"].append(f"{base} · lleva {h((AHORA - cita).total_seconds()/3600)} de retraso")
+    grupos["🔴 NO LLEGÓ A SU CITA"].append(f"{base} · sin ingreso a garita ni llegada a planta · retraso {h((AHORA - cita).total_seconds()/3600)} desde su cita ({cita:%d/%m %H:%M})")
    elif hi["alm_out"] is None and o.get("D_Vehiculo1") and (cita - AHORA).total_seconds()/3600 < HORAS_TRANSITO:
     grupos["🟠 RIESGO DE CITA"].append(
      f"{base} · aún no sale del alm. vacío, faltan {h((cita - AHORA).total_seconds()/3600)} (tránsito {HORAS_TRANSITO} h)")
