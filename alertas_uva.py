@@ -313,12 +313,17 @@ def modo_hora():
   gps_txt = f"GPS: {ubic(t)}"
   if hi["garita"] is None and hi["pack_in"] is None:
    if AHORA > cita:
-    grupos["🔴 NO LLEGÓ A SU CITA"].append(f"{base} · sin ingreso a garita ni llegada a planta · retraso {h((AHORA - cita).total_seconds()/3600)} desde su cita ({cita:%d/%m %H:%M})")
+    pass  # sin marca de garita/packing aún no hay alerta de llegada tarde
    elif hi["alm_out"] is None and o.get("D_Vehiculo1") and (cita - AHORA).total_seconds()/3600 < HORAS_TRANSITO:
     grupos["🟠 RIESGO DE CITA"].append(
      f"{base} · aún no sale del alm. vacío, faltan {h((cita - AHORA).total_seconds()/3600)} (tránsito {HORAS_TRANSITO} h)")
    elif eta and eta > cita:
     grupos["🟠 RIESGO DE CITA"].append(f"{base} · ETA {eta:%H:%M} ({int((eta-cita).total_seconds()/60)} min tarde)")
+  else:
+   llegada = min(x for x in (hi["garita"], hi["pack_in"]) if x)
+   if llegada > cita:
+    grupos["🔴 NO LLEGÓ A SU CITA"].append(
+     f"{base} · llegó tarde: {'ingreso garita' if hi['garita'] and hi['garita'] == llegada else 'ingreso packing'} {llegada:%d/%m %H:%M} · {h((llegada - cita).total_seconds()/3600)} de retraso")
   if t:
    mov = (t.get("MovementStatus") or "").lower()
    gps = (t.get("GpsUpdated") or "").lower()
